@@ -3,6 +3,8 @@ on:
     push:
         tags:
             - "v*"
+    # À mão, escolhendo a tag, quando o envio dela não dispara sozinho.
+    workflow_dispatch:
 permissions:
     contents: read
 concurrency:
