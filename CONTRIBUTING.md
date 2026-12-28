@@ -12,7 +12,7 @@ Equicord for Discord Phoenix is a native library that runs inside Discord's proc
 - New to Git or GitHub? Read [this guide](https://opensource.com/article/19/7/create-pull-request-github) first.
 - A bug fix or a small improvement needs no ceremony. Open the pull request.
 - For anything bigger, open a feature request first and say you want to build it.
-- Questions go to the [Discord server](https://equicord.org/discord), not to an issue.
+- Questions go to the [Discord server](https://discord.gg/eqp), not to an issue.
 - Security problems go through [SECURITY.md](SECURITY.md), never an issue or a pull request.
 
 ## Plugins
@@ -52,8 +52,8 @@ You need:
 - [Node.js](https://nodejs.org) 22.18 or newer and [pnpm](https://pnpm.io).
 
 ```sh
-git clone https://github.com/Equicord/Equicord-2
-cd Equicord-2
+git clone https://github.com/barneybots/Bycord-Phoenix
+cd Bycord-Phoenix
 git switch dev
 just setup
 just build
@@ -159,7 +159,7 @@ Every rule here applies to AI output too. [AGENTS.md](AGENTS.md) has what a codi
 
 ## Helping the community
 
-Answering questions in the support channel of the [Discord server](https://equicord.org/discord) always helps.
+Answering questions in the support channel of the [Discord server](https://discord.gg/eqp) always helps.
 
 ## Conduct and license
 

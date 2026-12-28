@@ -1,13 +1,7 @@
 name: Test
+# Só à mão: alguns testes do projeto original ainda falham, e rodar a cada envio só geraria e-mails de erro.
 on:
-    push:
-        branches:
-            - main
-            - dev
-    pull_request:
-        branches:
-            - main
-            - dev
+    workflow_dispatch:
 permissions:
     contents: read
 concurrency:

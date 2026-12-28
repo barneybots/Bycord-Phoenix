@@ -1,0 +1,37 @@
+name: Problema
+description: Algo no Bycord para o Discord Phoenix não funciona, trava ou não abre.
+labels: [bug]
+
+body:
+    - type: input
+      id: phoenix
+      attributes:
+          label: Versão do Discord Phoenix
+          placeholder: "2.0.102170"
+      validations:
+          required: true
+
+    - type: input
+      id: bycord
+      attributes:
+          label: Versão do Bycord
+          description: Aparece no fim da lista de Configurações do Discord.
+      validations:
+          required: true
+
+    - type: textarea
+      id: problema
+      attributes:
+          label: O que acontece?
+          description: O que você fez, o que esperava e o que apareceu. Se for em um plugin, diga qual.
+      validations:
+          required: true
+
+    - type: textarea
+      id: registro
+      attributes:
+          label: Registro
+          description: |
+              As linhas de `%LOCALAPPDATA%\Bycord\bycord.log` da hora do problema.
+              Leia antes de colar e tire o que for particular.
+          render: text

@@ -10,4 +10,4 @@ This covers the repository, its issues and pull requests, and the Equicord Disco
 
 Maintainers can edit, hide or remove what breaks this, and block people who keep at it.
 
-If someone crosses the line, tell a maintainer in the [Discord server](https://equicord.org/discord), in private if you prefer. On GitHub you can also use the report link next to any comment.
+If someone crosses the line, tell a maintainer in the [Discord server](https://discord.gg/eqp), in private if you prefer. On GitHub you can also use the report link next to any comment.
