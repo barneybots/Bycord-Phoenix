@@ -1164,7 +1164,7 @@ pub(super) fn local_socket_op(owner: &str, op: &str, payload: &str) -> String {
 
 pub(super) fn modal_op(owner: &str, op: &str, payload: &str) -> String {
     let payload: Value = serde_json::from_str(payload).unwrap_or_default();
-    let title = payload["title"].as_str().unwrap_or("Equicord").to_owned();
+    let title = payload["title"].as_str().unwrap_or("Bycord").to_owned();
     let body = payload["body"]
         .as_str()
         .or_else(|| payload["message"].as_str())

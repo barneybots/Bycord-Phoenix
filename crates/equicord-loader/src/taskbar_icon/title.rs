@@ -149,7 +149,7 @@ fn run() {
                     prefix = if settings_model::get("plugins.Title.enabled") {
                         settings_model::value("plugins.Title.title")
                             .and_then(|v| v.as_str().map(str::to_owned))
-                            .unwrap_or_else(|| "Equicord".to_owned())
+                            .unwrap_or_else(|| "Bycord".to_owned())
                     } else {
                         String::new()
                     };
@@ -234,17 +234,17 @@ fn title_tracks_a_hidden_windows_caption_and_restores_only_its_own_changes() {
             let length = GetWindowTextW(window, buffer.as_mut_ptr(), buffer.len() as i32);
             String::from_utf16(&buffer[..length as usize]).unwrap()
         };
-        titles.update(window, "Equicord");
-        titles.update(window, "Equicord");
-        assert_eq!(caption(), "Equicord");
+        titles.update(window, "Bycord");
+        titles.update(window, "Bycord");
+        assert_eq!(caption(), "Bycord");
         SetWindowTextW(window, wide("Discord | #test").as_ptr());
-        titles.update(window, "Equicord");
-        assert_eq!(caption(), "Equicord | #test");
+        titles.update(window, "Bycord");
+        assert_eq!(caption(), "Bycord | #test");
         titles.update(window, "Test 🔔");
         assert_eq!(caption(), "Test 🔔 | #test");
         titles.update(window, "");
         assert_eq!(caption(), "Discord | #test");
-        titles.update(window, "Equicord");
+        titles.update(window, "Bycord");
         SetWindowTextW(window, wide("Other window").as_ptr());
         titles.update(window, "");
         assert_eq!(caption(), "Other window");

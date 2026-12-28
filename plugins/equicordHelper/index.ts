@@ -2,11 +2,12 @@ import { addMessageAccessory, removeMessageAccessory } from "@api/MessageAccesso
 import { updateMessage } from "@api/MessageUpdater";
 import { isPluginEnabled, isPluginRequired, pluginRequiresRestart, plugins } from "@api/PluginManager";
 import { RestAPI } from "@api/RestAPI";
-import { definePluginSettings, Settings } from "@api/Settings";
+import { Settings } from "@api/Settings";
 import { ChannelStore, GuildStore, UserStore } from "@api/Stores";
 import { Devs, EquicordDevs } from "@utils/constants";
+import { openInviteModal } from "@utils/discord";
 import { confirmAction, openModal } from "@utils/modal";
-import { openChannel, relaunch, showToast } from "@utils/native";
+import { relaunch, showToast } from "@utils/native";
 import definePlugin from "@utils/types";
 
 const GUILD_ID = "1173279886065029291";
@@ -14,14 +15,9 @@ const SUPPORT_CHANNEL_ID = "1297590739911573585";
 const EQUIBOT_USER_ID = "1243063117852835941";
 const HELPER_ROLE_ID = "1509542478905213088";
 const VC_SUPPORT_CHANNEL_ID = "1026515880080842772";
-const UNOFFICIAL_GUILD_ID = "1547592274576285768";
-
-const settings = definePluginSettings({}).withPrivateSettings<{
-    dismissedUnofficialGuildWarning?: boolean;
-}>();
+const COMMUNITY_INVITE = "eqp";
 
 let clicked = false;
-let warnedUnofficial = false;
 
 function extractPluginLinks(msg: Record<string, any>): { name: string; url: string; description?: string; }[] {
     const found: { name: string; url: string; description?: string; }[] = [];
@@ -61,7 +57,6 @@ definePlugin({
     tags: ["Utility"],
     authors: [Devs.thororen, Devs.nyx, EquicordDevs.Naibuu],
     required: true,
-    settings,
 
     start() {
         addMessageAccessory("EquicordHelper", ({ message: msg }) => {
@@ -107,7 +102,7 @@ definePlugin({
             for (const link of extractPluginLinks(msg)) {
                 const name = Object.keys(plugins).find(p => p.toLowerCase() === link.name.toLowerCase());
                 const required = !!name && isPluginRequired(name);
-                const unavailable = "This plugin is unavailable in this build of Equicord.";
+                const unavailable = "This plugin is unavailable in this build of Bycord.";
                 nodes.push({
                     type: "card",
                     children: [{
@@ -117,7 +112,7 @@ definePlugin({
                             name
                                 ? { type: "button", id: `settings-${name}`, label: "", icon: "icons/Settings.svg", tooltip: "Settings", action: `settings:${name}` }
                                 : { type: "icon", icon: "icons/Warning.svg", tooltip: unavailable },
-                            ...(required ? [{ type: "icon" as const, icon: "icons/Lock.svg", tooltip: "Equicord requires this plugin." }] : []),
+                            ...(required ? [{ type: "icon" as const, icon: "icons/Lock.svg", tooltip: "Bycord requires this plugin." }] : []),
                             {
                                 type: "switch",
                                 id: `card-${link.name}`,
@@ -168,55 +163,20 @@ definePlugin({
 
     gateway: {
         "equicord:channel-select"({ channelId }: { channelId: string; }) {
-            if (channelId !== VC_SUPPORT_CHANNEL_ID || clicked) return;
+            if (channelId !== VC_SUPPORT_CHANNEL_ID && channelId !== SUPPORT_CHANNEL_ID || clicked) return;
             const selfId = UserStore.getCurrentUser()?.id;
             if (!selfId || [...Object.values(Devs), ...Object.values(EquicordDevs)].some(dev => dev.id === selfId)) return;
             const modal = openModal({
-                title: "Vencord Support Channel Warning",
+                title: "Bycord is not supported here",
                 size: "sm",
-                body: { type: "text", text: "Before asking for help. Check updates and if this issue is actually caused by Equicord!" },
+                body: { type: "text", text: "You are using Bycord, and the Vencord and Equicord teams do not answer for it. Please ask in the Bycord community first." },
                 footer: [
-                    { label: "Okay continue", variant: "secondary", action: "cancel" },
-                    { label: "Equicord Support", variant: "primary", action: "confirm" },
+                    { label: "Continue", variant: "secondary", action: "cancel" },
+                    { label: "Bycord Community", variant: "primary", action: "confirm" },
                 ],
                 onAction(action) {
                     if (action === "cancel") clicked = true;
-                    else openChannel?.(SUPPORT_CHANNEL_ID, GUILD_ID);
-                    modal.close();
-                },
-            });
-        },
-        READY(data: { guilds?: { id?: string; }[]; }) {
-            if (warnedUnofficial || settings.store.dismissedUnofficialGuildWarning) return;
-            if (!GuildStore.getGuild(UNOFFICIAL_GUILD_ID) && !data?.guilds?.some(g => g?.id === UNOFFICIAL_GUILD_ID)) return;
-            warnedUnofficial = true;
-
-            const body = (): Equicord.UiNode => ({
-                type: "stack",
-                gap: 16,
-                children: [
-                    {
-                        type: "text",
-                        text: "The discord.gg/equicord invite and the server behind it do not belong to us. To avoid impersonators, please join our only official server at discord.gg/wKgT9j2xfN.",
-                    },
-                    { type: "checkbox", label: "Don't show this again", value: settings.store.dismissedUnofficialGuildWarning ?? false, action: "hide" },
-                ],
-            });
-            const modal = openModal({
-                title: "Unofficial Equicord Server",
-                size: "md",
-                body: body(),
-                footer: [
-                    { label: "Dismiss", variant: "secondary", action: "dismiss" },
-                    { label: "Leave Server", variant: "danger", action: "leave" },
-                ],
-                onAction(action) {
-                    if (action === "hide") {
-                        settings.store.dismissedUnofficialGuildWarning = !settings.store.dismissedUnofficialGuildWarning;
-                        modal.update({ body: body() });
-                        return;
-                    }
-                    if (action === "leave") void RestAPI.del({ url: `/users/@me/guilds/${UNOFFICIAL_GUILD_ID}` });
+                    else void openInviteModal(COMMUNITY_INVITE).catch(() => showToast?.("Could not open the invite.", "danger"));
                     modal.close();
                 },
             });

@@ -7,6 +7,7 @@ use crate::components::gpui;
 use crate::utils::hook::Hook;
 use crate::utils::image::Image;
 
+pub const BYCORD: &str = "equicord/settings/bycord.png";
 pub const DONATIONS: &str = "equicord/settings/donations.svg";
 pub const CONTRIBUTIONS: &str = "equicord/settings/contributions.svg";
 pub const DONOR_EMOJI: &str = "equicord/settings/donor.png";
@@ -53,6 +54,7 @@ static ASSETS: &[(&str, &[u8])] = &[
     (FOLDER, include_bytes!("../assets/folder-icon.svg")),
     (GITHUB, include_bytes!("../assets/github-icon.svg")),
     (VENCORD_BADGE, include_bytes!("../assets/vencord-badge.png")),
+    (BYCORD, include_bytes!("../assets/bycord.png")),
     (EQUICORD_BADGE, include_bytes!("../assets/equicord-badge.png")),
     (MODIFIED_BADGE, include_bytes!("../assets/modified-badge.png")),
     (USERPLUGIN_BADGE, include_bytes!("../assets/userplugin-badge.png")),

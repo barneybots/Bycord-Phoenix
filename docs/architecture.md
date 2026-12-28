@@ -35,7 +35,7 @@ The two tools are separate workspaces on purpose. Their GUI, download and TLS de
 
 - **Windows.** Without arguments it starts `Discord.exe` suspended, queues a `LoadLibraryW` of `equicord.dll` on the main thread with `QueueUserAPC` and resumes it. With `--install` it copies the loader next to `Discord.exe` as `version.dll` and sets one bit in the load flags of `Discord.exe`, without which Windows would not load a `version.dll` from the app folder. The old value is kept in `equicord-loadcfg.bak` and `--uninstall` puts it back. All three take the path of an install outside the usual folders. `--install` also asks whether to apply the Equicord name and icon, no by default, and a yes can swap in another name and image, kept in `equicord-branding.txt` and `equicord-branding.ico`. `--name` and `--icon` (or `--image`) answer those questions up front. The original resources are kept in `equicord-branding.bak`, and the loader only brands the window and taskbar when that file is there. `proxy.rs` makes the loader a working `version.dll`: it exports every function of the real one and forwards each call to System32. A named mutex per process keeps a second copy of the loader idle.
 - **Linux.** `LD_PRELOAD`. The library's constructor attaches only when the executable is named `discord-phoenix` or `DiscordDevelopment`, or is the `runtime_executable` of the `discord-packaging.json` next to it, so helper processes and everything else that inherits the variable are left alone. `scripts/check-linux-loader.sh` checks the names. `--name` and `--icon` write a desktop entry for the app id Phoenix uses, `com.discord.libdiscord`, and a launch without them puts back the entry that was there.
-- **macOS.** The shipped app uses the hardened runtime, which ignores `DYLD_INSERT_LIBRARIES`. The injector copies the app to `~/Applications/Equicord Phoenix.app`, writes the variable into the copy's `Info.plist`, signs the copy ad hoc and starts it. `--name` and `--icon` name the copy and set its icon, and a launch without them makes the default copy again. Phoenix can start itself a second time with its allocator settings, so the constructor skips the first image and attaches in the one that stays.
+- **macOS.** The shipped app uses the hardened runtime, which ignores `DYLD_INSERT_LIBRARIES`. The injector copies the app to `~/Applications/Bycord Phoenix.app`, writes the variable into the copy's `Info.plist`, signs the copy ad hoc and starts it. `--name` and `--icon` name the copy and set its icon, and a launch without them makes the default copy again. Phoenix can start itself a second time with its allocator settings, so the constructor skips the first image and attaches in the one that stays.
 
 Stable, PTB and Canary switched to Phoenix run from a `phoenix-<version>` folder, and an update goes into a new one that is named in `install-state/phoenix.toml`. `patches/repatch/` watches that file and patches the new folder the way the Equilotl installer does, before Phoenix restarts into it.
 
@@ -44,7 +44,7 @@ Stable, PTB and Canary switched to Phoenix run from a `phoenix-<version>` folder
 `lib.rs` holds the entry points (`DllMain` on Windows, a constructor elsewhere) and `on_attach`, which runs before Phoenix's own code does:
 
 1. Read the host image (`utils/image.rs`) and restore the answers saved for this build from `cache/locate-<build>.bin`.
-2. Open the access gate (`patches/gate.rs`), grant the app access experiments (`patches/app_access.rs`) and apply the patches that built-in plugins declare (`patches/declared.rs`). These have to be in place before Phoenix runs.
+2. Apply the patches that built-in plugins declare (`patches/declared.rs`). These have to be in place before Phoenix runs. Bycord does not touch the access gate or the app access experiments, so an account Discord has not let in still sees Discord's own screen.
 3. Install the hooks: gateway, REST, typing, notifications, messages, the event gate of NoTrack and the settings sidebar. Which of them run depends on the platform, see the `cfg` lines in `on_attach`.
 4. On a background thread: write one status line per step to the log, run the hook self-test, start the plugin engine and the updater, prepare the GPUI controls, and save the located answers for the next start.
 
@@ -86,15 +86,15 @@ The answers are kept per build, so the second start of the same build does not s
 Phoenix draws with GPUI, so the settings pages are GPUI elements built by calling Phoenix's own constructors.
 
 - `components/gpui/` finds those constructors and layouts in the image (`locate.rs`) and wraps them: divs, text, switches, buttons, modals, dropdowns (`mod.rs`, `modal.rs`, `widgets.rs`).
-- `components/settings/mod.rs` adds the Equicord section to the settings sidebar. `components/settings/tabs/` has one file per page: Equicord, Plugins, Updater, Changelog, Cloud, Backup & Restore and Startup Timings. Icon Finder and Theme Library use plugin UI nodes. These tabs and Startup Timings appear while their plugins run.
+- `components/settings/mod.rs` adds the Bycord section to the settings sidebar. `components/settings/tabs/` has one file per page: Bycord (`equicord.rs`), Plugins, Updater, Changelog, Cloud, Backup & Restore and Startup Timings. Icon Finder and Theme Library use plugin UI nodes. These tabs and Startup Timings appear while their plugins run.
 
 ## Files on disk
 
-The loader keeps everything in one folder: `%LOCALAPPDATA%\Equicord` on Windows, `$XDG_DATA_HOME/equicord` or `~/.local/share/equicord` on Linux and macOS. `EQUICORD_HOME` overrides it, which is how the tests get a folder of their own.
+The loader keeps everything in one folder: `%LOCALAPPDATA%\Bycord` on Windows, `$XDG_DATA_HOME/bycord` or `~/.local/share/bycord` on Linux and macOS. `EQUICORD_HOME` overrides it, which is how the tests get a folder of their own.
 
 | Path | What |
 |---|---|
-| `equicord.log` | One line per thing the loader did, with the process id and a timestamp |
+| `bycord.log` | One line per thing the loader did, with the process id and a timestamp |
 | `settings/` | The settings store |
 | `plugins-data/` | One JSON file per plugin, for `Storage` from `@api/Storage` |
 | `cache/` | The located answers of the current Phoenix build |

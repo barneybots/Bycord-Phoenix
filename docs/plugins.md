@@ -130,7 +130,7 @@ Import the API like Equicord does. The `@api/*` and `@utils/*` modules are in `p
 | Ask to join a server by invite code | `openInviteModal` from `@utils/discord` | `plugins/globalBadges` |
 | Add quick actions to Equicord Toolbox | `toolboxActions` in the manifest, or a function returning them to change labels each time the toolbox opens | `plugins/globalBadges`, `plugins/idleAutoRestart` |
 | Call into Rust | `@utils/native` | `plugins/silentTyping` |
-| Patch Phoenix's code | `patches` in the manifest | `plugins/noAccountGate` |
+| Patch Phoenix's code | `patches` in the manifest | See "Declared patches" below |
 
 Not all of it works everywhere yet. The engine, the stores and toasts run on Windows and Linux. The message hooks and so slash commands, context menus, chat bar, message popover, header bar, user area and server list additions, `RestAPI`, `fetch`, desktop notifications, the typing hook, `WindowStore.isFocused` and the modifier keys of clicks are Windows only for now. Key, wheel, mouse up and aux click events work on Windows and Linux x64. `textInputFocused` reflects the last rendered frame. It is `null` when focus is unknown, including synthetic modifier events. Require `false` for shortcuts that could interrupt typing.
 
@@ -293,7 +293,7 @@ When a plugin needs something only Rust can do, the Rust side registers a functi
 
 A manifest can carry byte patches. They are read at build time and applied by Rust before Phoenix runs, so they cannot be computed at run time. The loader puts the original bytes back when the plugin is turned off.
 
-- `{ find, skip: "load" }` keeps Phoenix from reaching the function that uses the string `find`. `plugins/noAccountGate` is one line of this.
+- `{ find, skip: "load" }` keeps Phoenix from reaching the function that uses the string `find`.
 - `{ find, match, replace }` writes `replace` over the bytes that `match` finds, with one pattern per platform. Always give a `find` string, so a match only counts in or next to the function that uses it. A pattern needs four fixed bytes in a row and has to match exactly once.
 
 A string anchor survives a Phoenix update far more often than a byte pattern. Use `skip` where it does the job.
@@ -306,7 +306,7 @@ pnpm --dir plugins run bundle
 cargo build --release
 ```
 
-Then start Phoenix as the [README](../README.md#running) says and turn the plugin on in Settings, Equicord, Plugins. What the plugin logs and every error it throws is in `equicord.log`.
+Then start Phoenix as the [README](../README.md#running) says and turn the plugin on in Settings, Bycord, Plugins. What the plugin logs and every error it throws is in `bycord.log`.
 
 A loader built with the `dev` feature also reads `.js` files from the `plugins` folder of the Equicord folder and reloads one when it changes, which saves the rebuild while you work on the TypeScript:
 

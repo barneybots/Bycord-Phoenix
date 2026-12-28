@@ -3,7 +3,7 @@ import { Devs, EquicordDevs } from "@utils/constants";
 import { getDebugInfo, setDevBanner } from "@utils/native";
 import definePlugin, { OptionType } from "@utils/types";
 
-const DEFAULT_FMT = "{equicordIcon} Equicord {equicordVersion} ({equicordHash})";
+const DEFAULT_FMT = "{equicordIcon} Bycord {equicordVersion} ({equicordHash})";
 
 let formatError: string | null = null;
 let active = false;
@@ -16,7 +16,7 @@ function formatBanner(template: string, keepIconTokens = false): string {
         .replace(/\{buildChannel\}/g, channel === "ptb" ? "PTB" : channel[0].toUpperCase() + channel.slice(1))
         .replace(/\{buildNumber\}/g, info?.clientVersion?.split(".").pop() || "Unknown")
         .replace(/\{buildHash\}/g, info?.buildId?.split("-")[0].slice(0, 9) || "Unknown")
-        .replace(/\{equicordName\}/g, "Equicord")
+        .replace(/\{equicordName\}/g, "Bycord")
         .replace(/\{equicordVersion\}/g, info?.equicordVersion || "dev")
         .replace(/\{equicordHash\}/g, shortHash)
         .replace(/\{equicordPlatform\}/g, info ? `${info.os}/${info.arch}` : "Phoenix")
@@ -45,12 +45,12 @@ const settingVariables = [
     "{buildNumber} - Discord build number (e.g. 123456)",
     "{buildHash} - Phoenix build ID",
     "",
-    "Equicord Variables:",
-    "{equicordIcon} - Equicord icon",
-    "{equicordName} - Equicord name",
-    "{equicordVersion} - Version of Equicord (e.g. 1.0.0)",
-    "{equicordHash} - Equicord build hash (e.g. 123456789)",
-    "{equicordPlatform} - Platform Equicord is running on (e.g. Dev Build)",
+    "Bycord Variables:",
+    "{equicordIcon} - Bycord icon",
+    "{equicordName} - Bycord name",
+    "{equicordVersion} - Version of Bycord (e.g. 1.0.0)",
+    "{equicordHash} - Bycord build hash (e.g. 123456789)",
+    "{equicordPlatform} - Platform Bycord is running on (e.g. Dev Build)",
     "",
     "Equibop Specific Variables:",
     "{equibopHash} - Equibop build hash (e.g. 123456789)",
@@ -124,7 +124,7 @@ function showBanner() {
 
 definePlugin({
     name: "DiscordDevBanner",
-    description: "Shows Discord and Equicord build information above the user panel.",
+    description: "Shows Discord and Bycord build information above the user panel.",
     tags: ["Appearance", "Console", "Developers"],
     authors: [EquicordDevs.KrystalSkull, Devs.thororen],
     settings,

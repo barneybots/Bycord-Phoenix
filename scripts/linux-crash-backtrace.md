@@ -58,6 +58,6 @@ quit
 ## 5. Send back
 
 - `~/gdb-crash.txt`
-- `~/.local/share/equicord/equicord.log`
+- `~/.local/share/bycord/bycord.log`
 - the Phoenix build, from the AppImage file name
 - the Equicord commit: `git log --oneline -1`

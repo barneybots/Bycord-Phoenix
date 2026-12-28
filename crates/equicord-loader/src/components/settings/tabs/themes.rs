@@ -149,6 +149,7 @@ fn open_add_theme_url() {
 }
 
 fn url_modal(g: &Gpui, _: &str) -> Div {
+    let _language = crate::i18n::scope();
     let draft = NEW_LINK.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let panel = g.child(g.stack(10.0), g.text("Theme URL", 14.0, 600.0, CARD_TEXT));
     let Some(input) = g.text_input(
@@ -197,7 +198,7 @@ fn heading(g: &Gpui, title: &'static str, description: &'static str) -> Div {
 }
 
 fn theme_card(g: &Gpui, meta: &styles::ThemeMeta) -> Div {
-    let title = g.style(g.text(&meta.name, 16.0, 700.0, CARD_TEXT), |style| {
+    let title = g.style(g.text_as_is(&meta.name, 16.0, 700.0, CARD_TEXT), |style| {
         style.flex_grow(1.0);
         style.flex_shrink(1.0);
         style.px::<1>(style.layout.min_size, 0.0);
@@ -292,23 +293,23 @@ fn theme_card(g: &Gpui, meta: &styles::ThemeMeta) -> Div {
     let mut details = g.stack(0.0);
     let mode = styles::activation_mode(&meta.file);
     let byline: Vec<String> = (meta.author != "Unknown")
-        .then(|| format!("By {}", meta.author))
+        .then(|| format!("{} {}", crate::i18n::fixed("By"), meta.author))
         .into_iter()
         .chain(
             MODES[1..]
                 .iter()
                 .filter(|(id, _)| *id == mode)
-                .map(|&(_, label)| label.to_owned()),
+                .map(|&(_, label)| crate::i18n::fixed(label).to_owned()),
         )
         .collect();
     if !byline.is_empty() {
-        let byline = g.style(g.text(&byline.join(" \u{b7} "), 13.0, 0.0, CARD_MUTED), |style| {
+        let byline = g.style(g.text_as_is(&byline.join(" \u{b7} "), 13.0, 0.0, CARD_MUTED), |style| {
             style.put(style.layout.white_space, 1u8);
             style.px::<1>(style.layout.line_height, 16.25);
         });
         details = g.child(details, byline);
     }
-    let description = g.style(g.text(&meta.description, 13.0, 0.0, CARD_MUTED), |style| {
+    let description = g.style(g.text_as_is(&meta.description, 13.0, 0.0, CARD_MUTED), |style| {
         style.px::<1>(style.layout.line_height, 16.25);
         style.px::<1>(style.layout.size + 8, 34.0);
         style.put(style.layout.overflow, [2u8; 2]);

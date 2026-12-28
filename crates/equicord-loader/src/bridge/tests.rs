@@ -1766,7 +1766,7 @@ fn work_left_in_promise_jobs_counts_against_the_time_limit() {
     let started = Instant::now();
     assert!(matches!(rig.before("TEST", "{}"), Some(Verdict::Pass)));
     assert!(started.elapsed() < Duration::from_millis(50));
-    let log = std::fs::read_to_string(rig.home.join("equicord.log")).unwrap_or_default();
+    let log = std::fs::read_to_string(rig.home.join("bycord.log")).unwrap_or_default();
     assert_eq!(log.matches("a before handler returned a promise").count(), 1);
     assert_eq!(log.matches("TestJobs: stopped until the next restart").count(), 1);
 }
@@ -1781,7 +1781,7 @@ fn jobs_that_queue_themselves_again_end_with_the_time_limit() {
     let started = Instant::now();
     assert!(matches!(rig.before("TEST", "{}"), Some(Verdict::Pass)));
     assert!(started.elapsed() < Duration::from_secs(3));
-    let log = std::fs::read_to_string(rig.home.join("equicord.log")).unwrap_or_default();
+    let log = std::fs::read_to_string(rig.home.join("bycord.log")).unwrap_or_default();
     assert_eq!(log.matches("TestChain: took too long and was interrupted").count(), 1);
 }
 
@@ -1802,7 +1802,7 @@ fn jobs_left_queued_do_not_count_against_the_next_plugin() {
         assert!(matches!(rig.before("OTHER", "{}"), Some(Verdict::Drop)));
         assert!(started.elapsed() < Duration::from_millis(50));
     }
-    let log = std::fs::read_to_string(rig.home.join("equicord.log")).unwrap_or_default();
+    let log = std::fs::read_to_string(rig.home.join("bycord.log")).unwrap_or_default();
     assert_eq!(log.matches("TestLeaver: took too long and was interrupted").count(), 1);
     assert!(!log.contains("TestVictim"));
 }
@@ -1828,7 +1828,7 @@ fn jobs_that_outlive_the_flush_stop_their_plugin_and_restart_the_rest() {
     assert!(matches!(rig.before("TEST", "{}"), Some(Verdict::Pass)));
     assert!(started.elapsed() < Duration::from_millis(50));
     assert_eq!(rig.storage("TestKept")["starts"], json!(2));
-    let log = std::fs::read_to_string(rig.home.join("equicord.log")).unwrap_or_default();
+    let log = std::fs::read_to_string(rig.home.join("bycord.log")).unwrap_or_default();
     assert_eq!(
         log.matches("TestChains: left work queued that could not be stopped")
             .count(),
@@ -1851,7 +1851,7 @@ fn jobs_a_plugin_queues_while_loading_run_inside_its_own_load() {
     let started = Instant::now();
     assert!(matches!(rig.before("TEST", "{}"), Some(Verdict::Drop)));
     assert!(started.elapsed() < Duration::from_millis(50));
-    let log = std::fs::read_to_string(rig.home.join("equicord.log")).unwrap_or_default();
+    let log = std::fs::read_to_string(rig.home.join("bycord.log")).unwrap_or_default();
     assert_eq!(
         log.matches("TestTop: failed to load: the work it queued while loading took too long")
             .count(),
@@ -2497,7 +2497,7 @@ fn bundled_plugins_load_and_start() {
         );
         plugins::unregister(&name);
     }
-    let log = std::fs::read_to_string(rig.home.join("equicord.log")).unwrap_or_default();
+    let log = std::fs::read_to_string(rig.home.join("bycord.log")).unwrap_or_default();
     assert!(
         !log.contains("failed to load")
             && !log.contains("took too long")
@@ -2505,7 +2505,7 @@ fn bundled_plugins_load_and_start() {
             && !log.contains("TypeError")
             && !log.contains("ReferenceError")
             && !log.contains("SyntaxError"),
-        "unexpected plugin errors in equicord.log:\n{log}"
+        "unexpected plugin errors in bycord.log:\n{log}"
     );
 }
 
@@ -5930,7 +5930,7 @@ fn gateway_before_ready_stays_under_budget_with_all_plugins_enabled() {
     assert_eq!(parsed["guilds"][0]["presences"][0]["activities"][0]["state"], "Artist");
 
     // Guard against hitting the 100ms BEFORE_LIMIT in release builds (debug builds are slower, so warn if > 80ms).
-    let log = std::fs::read_to_string(rig.home.join("equicord.log")).unwrap_or_default();
+    let log = std::fs::read_to_string(rig.home.join("bycord.log")).unwrap_or_default();
     assert!(
         !log.contains("took too long"),
         "plugin timed out on large READY:\n{log}"
@@ -18194,8 +18194,8 @@ fn equicord_helper_only_offers_plugin_cards_from_support_members_or_equibot() {
         .find(|entry| entry.owner == "EquicordHelper")
         .unwrap();
     let node = row.meta["node"].to_string();
-    assert!(node.contains("Equicord requires this plugin."), "{node}");
-    assert!(node.contains("This plugin is unavailable in this build of Equicord."));
+    assert!(node.contains("Bycord requires this plugin."), "{node}");
+    assert!(node.contains("This plugin is unavailable in this build of Bycord."));
     assert!(node.contains("Example description"));
     assert_eq!(node.matches("\"disabled\":true").count(), 2);
     rig.click(
@@ -20220,7 +20220,7 @@ fn batch13_dev_banner_quickswitcher_home_typing_and_client_tweaks() {
         .expect("DiscordDevBanner.format");
     assert_valid_ui_node(&dev_ui, "DiscordDevBanner.format");
     let banner = || crate::plugin_api::user_area::dev_banner_text().unwrap_or_default();
-    assert_eq!(banner(), "{equicordIcon} Equicord 1.2.3 (012345678)");
+    assert_eq!(banner(), "{equicordIcon} Bycord 1.2.3 (012345678)");
     assert!(
         !crate::plugin_api::extensions::all_entries()
             .into_iter()
@@ -21226,7 +21226,7 @@ fn backend_user_settings_local_socket_and_debug_info() {
     let xso_pkt: Value = serde_json::from_str(&xso_payload).expect("valid XSOverlay WS JSON");
     assert_eq!(xso_pkt["command"], "SendNotification");
     let xso_inner: Value = serde_json::from_str(xso_pkt["jsonData"].as_str().unwrap()).expect("valid jsonData");
-    assert_eq!(xso_inner["sourceApp"], "Equicord");
+    assert_eq!(xso_inner["sourceApp"], "Bycord");
     assert_eq!(xso_inner["content"], "hello VR!");
     rig.disable("XSOverlay");
     settings_model::put("plugins.XSOverlay.webSocketPort", json!(42070));
@@ -21325,7 +21325,7 @@ fn backend_user_settings_local_socket_and_debug_info() {
     // 4. native.getDebugInfo()
     plugins::natives::register("getDebugInfo", plugins::natives::get_debug_info);
     let dbg = plugins::natives::call("getDebugInfo", &json!([])).expect("getDebugInfo");
-    assert!(dbg["summary"].as_str().unwrap().contains("Equicord"));
+    assert!(dbg["summary"].as_str().unwrap().contains("Bycord"));
     assert!(dbg["os"].is_string() && dbg["arch"].is_string());
 
     crate::api::state::reset();
@@ -23395,7 +23395,7 @@ fn a_push_takes_what_is_newer_and_sends_only_what_changed() {
     assert_eq!(rig.storage("TestPush")["out"], json!({ "got": "cloud" }));
     let sent = SENT.lock().unwrap();
     assert_eq!(*sent, [vec!["settings", "dataStore"], vec!["settings"]]);
-    let log = std::fs::read_to_string(rig.home.join("equicord.log")).unwrap();
+    let log = std::fs::read_to_string(rig.home.join("bycord.log")).unwrap();
     assert!(!log.contains("Sync failed"), "{log}");
 }
 
@@ -23529,7 +23529,7 @@ fn a_pull_without_force_takes_only_what_is_new() {
         rig.storage("TestPull")["out"],
         json!({ "first": true, "again": false, "forced": true })
     );
-    let log = std::fs::read_to_string(rig.home.join("equicord.log")).unwrap();
+    let log = std::fs::read_to_string(rig.home.join("bycord.log")).unwrap();
     let toasts: Vec<&str> = log.lines().filter(|line| line.contains("notification[")).collect();
     assert_eq!(toasts.len(), 1, "{toasts:?}");
     assert!(toasts[0].contains("up to date"), "{toasts:?}");

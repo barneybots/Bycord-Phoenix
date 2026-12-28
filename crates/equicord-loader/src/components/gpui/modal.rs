@@ -478,9 +478,9 @@ unsafe extern "C-unwind" fn on_ask_workspace(
         match layout {
             Confirm::Labels { .. } => {
                 let (t, m, c) = (
-                    SharedString::new(ask.title),
-                    SharedString::new(ask.message),
-                    SharedString::new(ask.confirm),
+                    SharedString::new(crate::i18n::fixed(ask.title)),
+                    SharedString::new(crate::i18n::fixed(ask.message)),
+                    SharedString::new(crate::i18n::fixed(ask.confirm)),
                 );
                 #[cfg(not(target_arch = "aarch64"))]
                 {
@@ -506,9 +506,9 @@ unsafe extern "C-unwind" fn on_ask_workspace(
             }
             Confirm::Records { .. } => {
                 let records = [
-                    IntlRecord::new("EQUICORD_CONFIRM_TITLE", ask.title),
-                    IntlRecord::new("EQUICORD_CONFIRM_BODY", ask.message),
-                    IntlRecord::new("EQUICORD_CONFIRM_ACTION", ask.confirm),
+                    IntlRecord::new("EQUICORD_CONFIRM_TITLE", crate::i18n::fixed(ask.title)),
+                    IntlRecord::new("EQUICORD_CONFIRM_BODY", crate::i18n::fixed(ask.message)),
+                    IntlRecord::new("EQUICORD_CONFIRM_ACTION", crate::i18n::fixed(ask.confirm)),
                 ];
                 #[cfg(not(target_arch = "aarch64"))]
                 {
@@ -1111,7 +1111,7 @@ impl ViewRefusal {
     pub fn describe(&self) -> &'static str {
         match self {
             ViewRefusal::NotLocated => "the modal view functions were not located on this build",
-            ViewRefusal::NoWorkspace => "no workspace yet, open Equicord's Plugins page once first",
+            ViewRefusal::NoWorkspace => "no workspace yet, open Bycord's Plugins page once first",
             ViewRefusal::NotHooked => "App::push_effect is not hooked, nothing runs on the main thread",
             ViewRefusal::Busy => "too many requests are waiting for the main thread",
             ViewRefusal::NotOpen => "no plugin modal is open",
@@ -1454,7 +1454,11 @@ unsafe extern "C-unwind" fn render_view(
     drop(_render_guard);
     // SAFETY: the Modal builders move their inputs; both buffers fit the Modal.
     unsafe {
-        let title = SharedString::owned(&name);
+        // A plugin's settings open under the plugin's name, which no language changes.
+        let title = match crate::plugins::all().iter().any(|plugin| plugin.name == name) {
+            true => SharedString::owned(&name),
+            false => SharedString::owned(&crate::i18n::always(&name)),
+        };
         #[cfg(not(target_arch = "aarch64"))]
         {
             let new: extern "C" fn(*mut u8, *const SharedString) = transmute(views.modal_new);
@@ -4078,6 +4082,7 @@ impl Gpui {
         edited: fn(&'static str, &str),
         kind: InputKind,
     ) -> Option<Div> {
+        let placeholder = crate::i18n::fixed(placeholder);
         let inputs = INPUTS.get()?;
         let password = match kind {
             InputKind::Password { masked } => Some((PASSWORD_INPUT.get()?, masked)),

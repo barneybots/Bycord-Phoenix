@@ -2240,7 +2240,7 @@ impl Gpui {
         let builders = &controls.builders;
         let mut button = Button([0; 0x400]);
         let mut out = Div([0; 0x88]);
-        let text = SharedString::owned(label);
+        let text = SharedString::owned(&crate::i18n::tr(label));
         let icon = icon.and_then(|path| ICONS.get()?.iter().find(|(name, _)| name == path).map(|&(_, id)| id));
         // SAFETY: prepared builders consume native button and div buffers. The icon,
         // disabled and full width offsets were checked against the button size.
@@ -3052,10 +3052,19 @@ impl Gpui {
     }
 
     pub fn text(&self, text: &str, size: f32, weight: f32, color: [f32; 4]) -> Div {
-        self.text_shared(SharedString::owned(text), size, weight, color)
+        self.styled_text(SharedString::owned(&crate::i18n::tr(text)), size, weight, color)
+    }
+
+    /// `text` for a name or a message, which stays as it was written in every language.
+    pub fn text_as_is(&self, text: &str, size: f32, weight: f32, color: [f32; 4]) -> Div {
+        self.styled_text(SharedString::owned(text), size, weight, color)
     }
 
     pub fn text_shared(&self, text: SharedString, size: f32, weight: f32, color: [f32; 4]) -> Div {
+        self.styled_text(crate::i18n::shared(text), size, weight, color)
+    }
+
+    fn styled_text(&self, text: SharedString, size: f32, weight: f32, color: [f32; 4]) -> Div {
         let line = self.style(self.div(), |style| {
             style.px::<1>(style.layout.font_size, size);
             if weight > 0.0 {
@@ -3137,6 +3146,7 @@ impl Gpui {
         });
         let (icon_width, icon_size) = if cfg!(windows) { (28.0, 18.0) } else { (20.0, 14.0) };
         for &(label, icon, label_width, click) in actions {
+            let label_width = crate::i18n::label_width(label, label_width);
             let mut cell = self.div();
             if let Some(cols) = columns {
                 cell = self.style(cell, |style| {
@@ -3264,10 +3274,10 @@ impl Gpui {
             if !title.is_empty() {
                 ptr.add(controls.switch_label)
                     .cast::<SharedString>()
-                    .write_unaligned(SharedString::owned(title));
+                    .write_unaligned(SharedString::owned(&crate::i18n::tr(title)));
                 ptr.add(controls.switch_description)
                     .cast::<SharedString>()
-                    .write_unaligned(SharedString::owned(description));
+                    .write_unaligned(SharedString::owned(&crate::i18n::tr(description)));
             }
             if let (true, Some(&at)) = (disabled, SWITCH_DISABLED.get()) {
                 *ptr.add(at) = 1;
@@ -3336,6 +3346,7 @@ impl Gpui {
             block = self.child(block, self.text_shared(subtitle, 13.0, 0.0, [0.0, 0.0, 0.72, 1.0]));
             return block;
         }
+        let [title, subtitle] = [title, subtitle].map(crate::i18n::shared);
         let mut out = Div([0u8; 0x88]);
         // SAFETY: text_block(sret, *const SharedString, *const SharedString).
         unsafe {

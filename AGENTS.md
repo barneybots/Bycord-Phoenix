@@ -49,7 +49,7 @@ Phoenix loads `target/release/equicord.dll` as `version.dll`.
 
 ## Linux
 
-Run Phoenix from the AppImage with `LD_PRELOAD=libequicord.so`. The Linux constructor only attaches when the exe is named `discord-phoenix`. The log is `~/.local/share/equicord/equicord.log`.
+Run Phoenix from the AppImage with `LD_PRELOAD=libequicord.so`. The Linux constructor only attaches when the exe is named `discord-phoenix`. The log is `~/.local/share/bycord/bycord.log`.
 
 Test Linux and macOS changes on a real machine, not only with a cross `cargo check`.
 

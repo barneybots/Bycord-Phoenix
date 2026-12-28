@@ -5,7 +5,7 @@ use std::path::Path;
 use image::imageops::{self, FilterType};
 use image::{DynamicImage, ImageResult, RgbaImage};
 
-pub const ICON: &[u8] = include_bytes!("../../equicord-loader/src/assets/equicord.ico");
+pub const ICON: &[u8] = include_bytes!("../../equicord-loader/src/assets/bycord.ico");
 const MAX_NAME: usize = 64;
 
 #[derive(Debug)]
@@ -27,7 +27,7 @@ impl Brand {
         }
         Ok(Self {
             name: if name.is_empty() {
-                "Equicord".into()
+                "Bycord".into()
             } else {
                 name.to_owned().into()
             },

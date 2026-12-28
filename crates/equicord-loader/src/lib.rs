@@ -1,6 +1,7 @@
 mod api;
 mod bridge;
 mod components;
+mod i18n;
 mod patches;
 mod plugin_api;
 mod plugins;
@@ -116,6 +117,9 @@ fn save_active_answers(host: &Image) -> Option<String> {
     save_answers(host, active.as_deref()?)
 }
 
+/// Bycord's installer looks for this text in a `version.dll` to tell a self-updated Bycord from another mod.
+const MARK: &str = "Bycord for Discord Phoenix";
+
 fn on_attach() {
     let attach_started = Instant::now();
     let host = Image::host();
@@ -126,14 +130,8 @@ fn on_attach() {
     }
     let answers = host.as_ref().map(restore_answers);
     plugins::register_native();
-    let mut status = vec![
-        host.as_ref()
-            .map_or_else(|| "gate: host image not found".to_owned(), patches::gate::open),
-        host.as_ref().map_or_else(
-            || "app access: host image not found".to_owned(),
-            patches::app_access::open,
-        ),
-    ];
+    // Bycord leaves Phoenix's own access check alone: an account Discord has not let in sees Discord's screen.
+    let mut status = Vec::new();
     status.extend(answers.iter().map(|answers| match answers {
         Ok((_, restored)) => restored.clone(),
         Err(off) => off.clone(),
@@ -398,7 +396,7 @@ fn on_attach() {
                 std::env::current_exe().map_or_else(|_| "the host".into(), |p| p.display().to_string())
             ));
             log(&format!(
-                "Equicord {} on {} {}",
+                "{MARK} {} on {} {}",
                 env!("CARGO_PKG_VERSION"),
                 std::env::consts::OS,
                 std::env::consts::ARCH
@@ -783,15 +781,15 @@ fn default_home() -> PathBuf {
     #[cfg(windows)]
     {
         let base = std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from);
-        base.join("Equicord")
+        base.join("Bycord")
     }
     #[cfg(unix)]
     {
         if let Some(data) = std::env::var_os("XDG_DATA_HOME") {
-            return PathBuf::from(data).join("equicord");
+            return PathBuf::from(data).join("bycord");
         }
         let home = std::env::var_os("HOME").map_or_else(std::env::temp_dir, PathBuf::from);
-        home.join(".local/share/equicord")
+        home.join(".local/share/bycord")
     }
 }
 
@@ -858,7 +856,7 @@ fn log_file(home: &Path) -> Option<std::sync::Arc<std::fs::File>> {
     let file = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(home.join("equicord.log"));
+        .open(home.join("bycord.log"));
     let Ok(file) = file else {
         return last;
     };
@@ -910,7 +908,7 @@ mod startup_timing_tests {
         let mut timings = StartupTimings::new(Duration::ZERO);
         timings.run(StartupStep::HookSelfTest, || panic!("self test failed"));
         assert!(matches!(timings.steps.as_slice(), [_, (StartupStep::HookSelfTest, _)]));
-        let log = std::fs::read_to_string(home.join("equicord.log")).unwrap_or_default();
+        let log = std::fs::read_to_string(home.join("bycord.log")).unwrap_or_default();
         assert!(log.contains("[loader] startup step `hook::self_test` panicked: self test failed (pid "));
     }
 }
@@ -979,7 +977,7 @@ mod log_tests {
 
     // Other tests may log into the same home meanwhile, so only these lines are compared.
     fn lines(home: &std::path::Path) -> Vec<String> {
-        let text = std::fs::read_to_string(home.join("equicord.log")).unwrap_or_default();
+        let text = std::fs::read_to_string(home.join("bycord.log")).unwrap_or_default();
         text.lines()
             .filter_map(|line| line.strip_prefix("[loader] log test ")?.split(" (pid ").next())
             .map(str::to_owned)
@@ -1007,12 +1005,12 @@ mod log_tests {
         let home = Home::new("log-deleted");
         let wait = super::LOG_REOPEN + std::time::Duration::from_millis(200);
         super::log("log test one");
-        std::fs::remove_file(home.join("equicord.log")).unwrap();
+        std::fs::remove_file(home.join("bycord.log")).unwrap();
         std::thread::sleep(wait);
         super::log("log test two");
         assert_eq!(lines(&home), ["two"]);
-        std::fs::rename(home.join("equicord.log"), home.join("moved.log")).unwrap();
-        std::fs::write(home.join("equicord.log"), "").unwrap();
+        std::fs::rename(home.join("bycord.log"), home.join("moved.log")).unwrap();
+        std::fs::write(home.join("bycord.log"), "").unwrap();
         std::thread::sleep(wait);
         super::log("log test three");
         assert_eq!(lines(&home), ["three"]);

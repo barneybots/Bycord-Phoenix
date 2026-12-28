@@ -837,8 +837,8 @@ fn apply(response: &Value) -> Result<(Option<usize>, usize), String> {
 
 fn restart_notice() {
     let notice = json!({
-        "title": "Cloud Settings",
-        "body": "Your settings have been updated! Click here to restart to fully apply changes!",
+        "title": crate::i18n::always("Cloud Settings"),
+        "body": crate::i18n::always("Your settings have been updated! Click here to restart to fully apply changes!"),
         "noPersist": true,
     });
     notifications::show_clicking(&notice, Click::Restart);
@@ -1296,17 +1296,17 @@ pub fn render(g: &Gpui) -> Div {
         g.stack(16.0),
         heading(
             "Cloud Integration",
-            "Equicord's cloud integration allows you to sync your settings across multiple devices and Discord installations. Your data is securely stored and can be easily restored at any time.",
+            "Sync your settings across multiple devices and Discord installations. The servers below belong to the Equicord and Vencord teams, not to Bycord.",
         ),
     );
     let about = g.rich_text(
         &[
-            ("We use our own", None),
+            ("The default server runs the", None),
             ("Equicloud backend", Some("Equicloud backend")),
-            ("with enhanced features. View our", None),
+            ("and is kept by the Equicord team. Read their", None),
             ("privacy policy", Some("privacy policy")),
             (
-                "to see what we store and how we use your data. Equicloud is BSD 3.0 licensed, so you can self-host if preferred.",
+                "to see what they store and how they use your data. Equicloud is BSD 3.0 licensed, so you can self-host if preferred.",
                 None,
             ),
         ],
@@ -1332,7 +1332,7 @@ pub fn render(g: &Gpui) -> Div {
     page = section(
         page,
         "Cloud Backend",
-        "Choose which cloud backend to use for storing your settings. You can use Equicord's cloud service or a self-hosted instance.",
+        "Choose which cloud backend to use for storing your settings. You can use Equicord's or Vencord's cloud service, or a self-hosted instance.",
     );
     let backends: Vec<Choice> = BACKENDS
         .iter()
@@ -1396,7 +1396,7 @@ pub fn render(g: &Gpui) -> Div {
     page = section(
         page,
         "Settings Sync",
-        "Synchronize your Equicord settings to the cloud. This makes it easy to keep your configuration consistent across multiple devices without manual import/export.",
+        "Synchronize your Bycord settings to the cloud. This makes it easy to keep your configuration consistent across multiple devices without manual import/export.",
     );
     page = g.child(
         page,

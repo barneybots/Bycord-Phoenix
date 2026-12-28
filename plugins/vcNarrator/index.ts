@@ -77,7 +77,7 @@ function handleAction(action: string, value?: string) {
         const tmpl = settings.store[key];
         if (typeof tmpl === "string") {
             const me = UserStore.getCurrentUser();
-            const uname = me?.username || "Equicord";
+            const uname = me?.username || "Bycord";
             narrate(formatTemplate(tmpl, uname, "general", me?.global_name || uname, uname));
         }
     }

@@ -461,11 +461,22 @@ fn info(name: &'static str) -> (&'static str, &'static str) {
         return (name, "");
     };
     let authors: Vec<&str> = plugin.authors.iter().map(|dev| dev.name).collect();
-    let mut message = format!("{}\n\nAuthors: {}", plugin.description, authors.join(", "));
-    if plugin.required {
-        message.push_str("\n\nThis plugin is required.");
+    let mut message = format!(
+        "{}\n\n{}: {}",
+        crate::i18n::always(plugin.description),
+        crate::i18n::fixed("Authors"),
+        authors.join(", ")
+    );
+    let note = if plugin.required {
+        "This plugin is required."
     } else if plugin.restart_needed {
-        message.push_str("\n\nChanges to this plugin need a restart.");
+        "Changes to this plugin need a restart."
+    } else {
+        ""
+    };
+    if !note.is_empty() {
+        message.push_str("\n\n");
+        message.push_str(crate::i18n::fixed(note));
     }
     (name, interned(&message).unwrap_or(plugin.description))
 }
@@ -512,6 +523,16 @@ struct CardMeta {
 static CARD_META_CACHE: RwLock<Option<HashMap<usize, &'static CardMeta>>> = RwLock::new(None);
 static TAG_CHOICES_CACHE: RwLock<(usize, &'static [Choice])> = RwLock::new((0, &[]));
 
+// The search finds a plugin by its description in either language.
+fn description_words(description: &str) -> String {
+    let mut words = description.to_lowercase();
+    if let Some(translated) = crate::i18n::in_portuguese(description) {
+        words.push('\n');
+        words.push_str(&translated.to_lowercase());
+    }
+    words
+}
+
 fn build_card_meta(plugin: &'static Plugin) -> &'static CardMeta {
     let acronym: String = plugin
         .name
@@ -537,7 +558,7 @@ fn build_card_meta(plugin: &'static Plugin) -> &'static CardMeta {
         enabled_key: plugin.key(),
         name_lower: plugin.name.to_lowercase(),
         acronym_lower: acronym,
-        desc_lower: plugin.description.to_lowercase(),
+        desc_lower: description_words(plugin.description),
     }))
 }
 
@@ -666,7 +687,7 @@ fn card_fast(g: &Gpui, plugin: &'static Plugin, meta: &'static CardMeta, enabled
 }
 
 fn card_content(g: &Gpui, plugin: &Plugin, controls: Div, height: f32, fixed: bool) -> Div {
-    let title = g.style(g.text(plugin.name, 16.0, 700.0, TEXT), |style| {
+    let title = g.style(g.text_as_is(plugin.name, 16.0, 700.0, TEXT), |style| {
         style.flex_grow(1.0);
         style.flex_shrink(1.0);
         style.px::<1>(style.layout.min_size, 0.0);
@@ -753,7 +774,7 @@ pub(crate) fn new_plugin_card(g: &Gpui, name: &str, is_new: bool) -> Div {
     let toggle = if plugin.required {
         g.child(
             toggle,
-            g.cover_button_owned(plugin.name, "", "Required by Equicord", 0, |_| {}),
+            g.cover_button_owned(plugin.name, "", "Required by Bycord", 0, |_| {}),
         )
     } else {
         toggle
@@ -2479,6 +2500,7 @@ fn setting_row(
 
 // The body of Phoenix's modal for a plugin, laid out like Equicord's PluginModal.
 pub(crate) fn modal(g: &Gpui, name: &str) -> Div {
+    let _language = crate::i18n::scope();
     let Some(plugin) = plugins::all().into_iter().find(|plugin| plugin.name == name) else {
         return g.div();
     };
@@ -2567,9 +2589,9 @@ pub(crate) fn modal(g: &Gpui, name: &str) -> Div {
                         Some(button) => overlay(g, button, image),
                         None => image,
                     };
-                    g.child(g.child(pill, image), g.text(author.name, 12.0, 0.0, TEXT))
+                    g.child(g.child(pill, image), g.text_as_is(author.name, 12.0, 0.0, TEXT))
                 }
-                None => g.child(pill, g.text(author.name, 12.0, 0.0, TEXT)),
+                None => g.child(pill, g.text_as_is(author.name, 12.0, 0.0, TEXT)),
             };
             g.child(avatars, pill)
         });
@@ -2597,7 +2619,7 @@ pub(crate) fn modal(g: &Gpui, name: &str) -> Div {
             &[
                 ("View Source on GitHub", source_url),
                 (" • ", None),
-                ("Equicord Repository", Some(REPO_URL)),
+                ("Bycord Repository", Some(REPO_URL)),
             ],
             12.0,
             LINK,
@@ -2664,6 +2686,7 @@ fn toggle_ui_element(token: &'static str, visible: bool) {
 }
 
 fn ui_elements_modal(g: &Gpui, _title: &str) -> Div {
+    let _language = crate::i18n::scope();
     let entries = crate::plugin_api::extensions::all_entries();
     let sections = [
         (
@@ -2707,7 +2730,7 @@ fn ui_elements_modal(g: &Gpui, _title: &str) -> Div {
             } else if any_icon {
                 label = g.child(label, g.style(g.div(), |style| style.px::<2>(style.layout.size, 20.0)));
             }
-            label = g.child(label, g.text(owner, 16.0, 600.0, TEXT));
+            label = g.child(label, g.text_as_is(owner, 16.0, 600.0, TEXT));
             let line = g.style(row(g, 16.0, SPACE_BETWEEN), |style| {
                 style.width(1.0);
                 style.px::<1>(style.layout.size + 8, 24.0);

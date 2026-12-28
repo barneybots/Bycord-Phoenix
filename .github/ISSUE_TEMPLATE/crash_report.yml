@@ -77,10 +77,10 @@ body:
       attributes:
           label: Log
           description: |
-              The whole `equicord.log` of the run that crashed.
+              The whole `bycord.log` of the run that crashed.
 
-              Windows: `%LOCALAPPDATA%\Equicord\equicord.log`
-              Linux and macOS: `~/.local/share/equicord/equicord.log`
+              Windows: `%LOCALAPPDATA%\Bycord\bycord.log`
+              Linux and macOS: `~/.local/share/bycord/bycord.log`
 
               Read it before you paste it and take out anything private.
           render: text

@@ -22,6 +22,13 @@ const TEXT: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 const MUTED: [f32; 4] = [0.0, 0.0, 0.86, 1.0];
 const BLUE: [f32; 4] = [0.60, 0.85, 0.65, 1.0];
 
+// GPUI AlignItems discriminant.
+const CENTER: u8 = 4;
+
+// Mana button variant and size.
+const SECONDARY: u8 = 1;
+const SMALL: u8 = 1;
+
 static RESTART: AtomicBool = AtomicBool::new(false);
 
 fn set_restartable(key: &'static str, value: bool) {
@@ -102,6 +109,22 @@ pub(crate) fn invite() {
     open(OsStr::new("https://discord.gg/wKgT9j2xfN"));
 }
 
+fn website() {
+    open(OsStr::new("https://eqp.wtf/bycord/"));
+}
+
+fn community() {
+    open(OsStr::new("https://discord.gg/eqp"));
+}
+
+fn equicord_source() {
+    open(OsStr::new("https://github.com/Equicord/Equicord-2"));
+}
+
+fn vencord() {
+    open(OsStr::new("https://vencord.dev"));
+}
+
 fn contributors() {
     open(OsStr::new("https://github.com/Equicord/Equicord-2/graphs/contributors"));
 }
@@ -112,8 +135,8 @@ fn dismiss_top_notice(_: &'static str) {
 
 fn send_test_toast(_: &'static str) {
     notifications::show_rich(&serde_json::json!({
-        "title": "Equicord",
-        "body": "Live Mana Toast notifications are working!",
+        "title": "Bycord",
+        "body": crate::i18n::always("Live Mana Toast notifications are working!"),
         "noPersist": false,
     }));
 }
@@ -182,6 +205,7 @@ pub(crate) fn local_time(seconds: u64) -> [u16; 5] {
 }
 
 fn notification_log_modal(g: &Gpui, _: &str) -> Div {
+    let _language = crate::i18n::scope();
     let entries = notifications::log_entries();
     let list = entries.as_array().map(Vec::as_slice).unwrap_or(&[]);
     let actions = g.style(g.flex(g.div()), |style| style.px::<2>(style.layout.gap, 8.0));
@@ -209,26 +233,33 @@ fn notification_log_modal(g: &Gpui, _: &str) -> Div {
     let yesterday = local_time(now.saturating_sub(86400));
     let mut log = g.stack(8.0);
     for entry in list {
-        let title = entry["title"].as_str().unwrap_or("Equicord").to_uppercase();
+        let title = entry["title"].as_str().unwrap_or("Bycord").to_uppercase();
         let mut text = g.style(g.stack(4.0), |style| {
             style.flex_grow(1.0);
             style.flex_shrink(1.0);
             style.px::<1>(style.layout.min_size, 0.0);
         });
-        text = g.child(text, g.text(&title, 14.0, 600.0, TEXT));
+        text = g.child(text, g.text_as_is(&title, 14.0, 600.0, TEXT));
         if let Some(message) = entry["body"].as_str().filter(|text| !text.is_empty()) {
-            text = g.child(text, g.text(message, 13.0, 0.0, MUTED));
+            text = g.child(text, g.text_as_is(message, 13.0, 0.0, MUTED));
         }
         let [year, month, day, hour, minute] = local_time(entry["timestamp"].as_u64().unwrap_or_default() / 1000);
-        let clock = format!(
-            "{}:{minute:02} {}",
-            (hour + 11) % 12 + 1,
-            if hour < 12 { "AM" } else { "PM" }
-        );
+        let portuguese = crate::i18n::portuguese();
+        let clock = if portuguese {
+            format!("{hour:02}:{minute:02}")
+        } else {
+            format!(
+                "{}:{minute:02} {}",
+                (hour + 11) % 12 + 1,
+                if hour < 12 { "AM" } else { "PM" }
+            )
+        };
         let date = if [year, month, day] == today[..3] {
             format!("Today at {clock}")
         } else if [year, month, day] == yesterday[..3] {
             format!("Yesterday at {clock}")
+        } else if portuguese {
+            format!("{day:02}/{month:02}/{year} {clock}")
         } else {
             format!("{month:02}/{day:02}/{year} {clock}")
         };
@@ -396,6 +427,7 @@ fn notification_settings(g: &Gpui) -> Div {
 }
 
 fn notification_settings_modal(g: &Gpui, _: &str) -> Div {
+    let _language = crate::i18n::scope();
     notification_settings(g)
 }
 
@@ -415,7 +447,7 @@ const STYLE_CHOICES: [Choice; 3] = [
         icon: None,
     },
     Choice {
-        label: "Always use Equicord notifications",
+        label: "Always use Bycord notifications",
         value: "never",
         icon: None,
     },
@@ -434,59 +466,74 @@ const POSITION_CHOICES: [Choice; 2] = [
     },
 ];
 
+const LANGUAGES: [Choice; 3] = [
+    Choice {
+        label: "Automatic (same as Windows)",
+        value: "language-auto",
+        icon: None,
+    },
+    Choice {
+        label: "Português",
+        value: "language-pt",
+        icon: None,
+    },
+    Choice {
+        label: "English",
+        value: "language-en",
+        icon: None,
+    },
+];
+
+fn choose_language(choice: &'static str) {
+    let language = choice.strip_prefix("language-").unwrap_or(choice);
+    settings_model::put(crate::i18n::KEY, serde_json::json!(language));
+}
+
+fn language(g: &Gpui) -> Div {
+    let heading = g.heading(
+        SharedString::new("Language"),
+        SharedString::new("The language of Bycord's screens. Discord keeps the one you picked in its own settings."),
+    );
+    let chosen = format!("language-{}", crate::i18n::setting());
+    g.child(
+        g.child(g.stack(10.0), heading),
+        g.select("bycord-language", &LANGUAGES, &chosen, false, choose_language),
+    )
+}
+
 pub fn render(g: &Gpui) -> Div {
     let text = |title, description| g.heading(SharedString::new(title), SharedString::new(description));
-    let flags = recognition::flags();
-    let equicord_donor = flags & recognition::EQUICORD_DONOR != 0;
-    let vencord_donor = flags & recognition::VENCORD_DONOR != 0;
-    let donor = equicord_donor || vencord_donor;
-    let (mascot, color) = if vencord_donor {
-        (artwork::VENCORD_EMOJI, [0.945, 0.74, 0.72, 1.0])
-    } else {
-        (artwork::DONOR_EMOJI, [0.63, 0.07, 0.14, 1.0])
-    };
-    let support = g.recognition_card(artwork::DONATIONS, mascot, 148.0, color);
-    let support = if donor {
-        let description = match (equicord_donor, vencord_donor) {
-            (true, true) => {
-                "All Vencord users can see your Vencord donor badge, and Equicord users can see your Equicord donor badge. To change your Vencord donor badge, contact @vending.machine. For your Equicord donor badge, make a ticket in Equicord's server."
-            }
-            (false, true) => {
-                "All Vencord users can see your badge! You can manage your perks by messaging @vending.machine."
-            }
-            _ => {
-                "All Equicord users can see your badge! You can manage your perks by making a ticket in Equicord's server."
-            }
-        };
-        let support = g.child(support, g.card_text("Donations", 14.0, false, vencord_donor));
-        let support = g.child(
-            support,
-            g.card_text("Thank you for donating!", 16.0, true, vencord_donor),
-        );
-        g.child(support, g.card_text(description, 14.0, false, vencord_donor))
-    } else {
-        let support = g.child(support, g.card_text("Support the Project", 16.0, true, false));
-        g.child(
-            support,
-            g.card_text(
-                "Please consider supporting the development of Equicord by donating!",
-                14.0,
-                false,
-                false,
-            ),
-        )
-    };
-    let support = g.child(
-        support,
-        g.action_row(
-            false,
-            None,
-            &[
-                ("\u{2003}\u{2002}Donate", "icons/HeartOutline.svg", 47.0, donate),
-                ("Invite\u{2002}\u{2003}", "icons/LinkExternalSmall.svg", 37.0, invite),
-            ],
+    let title = g.style(g.flex(g.div()), |style| {
+        style.px::<2>(style.layout.gap, 14.0);
+        style.put(style.layout.align_items, CENTER);
+    });
+    let title = g.child(title, g.image(artwork::BYCORD, 44.0));
+    let title = g.child(title, g.text("Bycord for Discord Phoenix", 20.0, 700.0, TEXT));
+    let about = g.child(g.card(14.0, 20.0, SURFACE, true), title);
+    let about = g.child(
+        about,
+        g.text(
+            "Made by Barney from Equicord 2 and Vencord, whose teams wrote most of what runs here. Free software under the GPL.",
+            14.0,
+            0.0,
+            MUTED,
         ),
     );
+    let links = [
+        ("Website", website as fn()),
+        ("Community", community),
+        ("Equicord", equicord_source),
+        ("Vencord", vencord),
+    ]
+    .into_iter()
+    .fold(
+        g.style(g.flex(g.div()), |style| {
+            style.px::<2>(style.layout.gap, 8.0);
+            style.put(style.layout.flex_wrap, 1u8);
+        }),
+        |row, (label, click)| g.button_with(row, label, SECONDARY, SMALL, false, None, false, click),
+    );
+    let about = g.child(about, links);
 
     let actions = g.stack(10.0);
     let actions = g.child(
@@ -534,7 +581,7 @@ pub fn render(g: &Gpui) -> Div {
         client,
         text(
             "Client Settings",
-            "Configure how Equicord behaves and integrates with Discord. These settings affect the Discord client's appearance and behavior.",
+            "Configure how Bycord behaves and integrates with Discord. These settings affect the Discord client's appearance and behavior.",
         ),
     );
     let settings_hint = g.rich_text(
@@ -592,7 +639,7 @@ pub fn render(g: &Gpui) -> Div {
         client = g.child(client, banner);
     }
 
-    let content = g.child(g.stack(16.0), support);
+    let content = g.child(g.stack(16.0), about);
     let contributor = recognition::user().is_some_and(|user| {
         badges::for_profile(&user.to_string(), "")
             .iter()
@@ -633,6 +680,7 @@ pub fn render(g: &Gpui) -> Div {
     } else {
         content
     };
+    let content = g.child(content, language(g));
     let content = g.child(content, actions);
     let content = g.child(content, g.divider());
     let mut content = g.child(content, client);
@@ -660,7 +708,7 @@ pub fn render(g: &Gpui) -> Div {
         notif,
         text(
             "Notification Settings",
-            "Configure how Equicord displays and logs notifications.",
+            "Configure how Bycord displays and logs notifications.",
         ),
     );
     let notif = g.child(notif, notification_settings(g));

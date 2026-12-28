@@ -17,13 +17,13 @@ trap 'exit 1' HUP INT TERM
 
 printf '%s\n' 'Checking that unrelated executables do not initialize the loader.'
 EQUICORD_HOME="$test_dir/unrelated" "$injector" /bin/sleep 1
-test ! -e "$test_dir/unrelated/equicord.log"
+test ! -e "$test_dir/unrelated/bycord.log"
 
 printf '%s\n' 'Checking that Phoenix helpers do not initialize the loader.'
 cp /bin/sh "$test_dir/discord-phoenix-cef-helper"
 EQUICORD_HOME="$test_dir/helper" "$injector" \
     "$test_dir/discord-phoenix-cef-helper" -c 'sleep 1'
-test ! -e "$test_dir/helper/equicord.log"
+test ! -e "$test_dir/helper/bycord.log"
 
 printf '%s\n' 'Checking the main executable, inherited preload, and hook self-test.'
 cp /bin/sh "$test_dir/discord-phoenix"
@@ -31,7 +31,7 @@ mkdir -p "$test_dir/main/settings"
 printf '%s\n' 'useQuickCss=0' > "$test_dir/main/settings/native.cfg"
 EQUICORD_HOME="$test_dir/main" "$injector" \
     "$test_dir/discord-phoenix" -c 'sleep 1; :'
-log_file="$test_dir/main/equicord.log"
+log_file="$test_dir/main/bycord.log"
 test "$(grep -c 'loaded into ' "$log_file")" -eq 1
 grep -Fq "loaded into $test_dir/discord-phoenix " "$log_file"
 grep -Eq 'Equicord [^ ]+ on linux x86_64' "$log_file"
@@ -45,7 +45,7 @@ printf '%s\n' 'Checking the DiscordDevelopment executable.'
 cp /bin/sh "$test_dir/DiscordDevelopment"
 EQUICORD_HOME="$test_dir/development" "$injector" \
     "$test_dir/DiscordDevelopment" -c 'sleep 1; :'
-grep -Fq "loaded into $test_dir/DiscordDevelopment " "$test_dir/development/equicord.log"
+grep -Fq "loaded into $test_dir/DiscordDevelopment " "$test_dir/development/bycord.log"
 
 settings_file="$test_dir/main/settings/settings.json"
 grep -Fq '"useQuickCss": false' "$settings_file"

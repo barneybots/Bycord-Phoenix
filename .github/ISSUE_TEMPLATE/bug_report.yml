@@ -82,10 +82,10 @@ body:
       attributes:
           label: Log
           description: |
-              The lines of `equicord.log` from around the time it happened.
+              The lines of `bycord.log` from around the time it happened.
 
-              Windows: `%LOCALAPPDATA%\Equicord\equicord.log`
-              Linux and macOS: `~/.local/share/equicord/equicord.log`
+              Windows: `%LOCALAPPDATA%\Bycord\bycord.log`
+              Linux and macOS: `~/.local/share/bycord/bycord.log`
 
               Read it before you paste it and take out anything private.
           render: text

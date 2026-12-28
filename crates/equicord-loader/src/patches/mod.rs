@@ -6,7 +6,6 @@ pub mod always_expand_profiles;
 pub mod always_expand_roles;
 pub mod always_trust;
 pub mod anonymise_file_names;
-pub mod app_access;
 pub mod at_someone;
 pub(crate) mod authorize_page;
 pub mod auto_zipper;
@@ -44,7 +43,6 @@ pub mod fix_codeblock_gap;
 pub mod fix_spotify_embeds;
 pub mod font_loader;
 pub mod force_owner_crown;
-pub mod gate;
 pub mod gateway;
 pub mod gif_paste;
 #[cfg(any(test, target_os = "linux"))]

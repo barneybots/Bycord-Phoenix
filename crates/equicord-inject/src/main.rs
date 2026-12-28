@@ -44,7 +44,7 @@ fn main() {
         use std::os::unix::fs::MetadataExt;
         if target.join("Contents/Resources/equicord-source").exists() {
             fail(format_args!(
-                "{} is an Equicord copy. Pass the original Discord Phoenix app",
+                "{} is a Bycord copy. Pass the original Discord Phoenix app",
                 target.display()
             ));
         }
@@ -54,7 +54,7 @@ fn main() {
         let copy = apps.join(
             brand
                 .as_ref()
-                .map_or("Equicord Phoenix.app".into(), |brand| format!("{}.app", brand.name)),
+                .map_or("Bycord Phoenix.app".into(), |brand| format!("{}.app", brand.name)),
         );
         let icns = brand.as_ref().map(|brand| brand.icns().unwrap_or_else(|err| fail(err)));
         let exe_rel = bundle::executable(&target).unwrap_or_else(|err| fail(err));
@@ -253,18 +253,18 @@ fn main() {
                 let brand = if brand.is_some() {
                     brand
                 } else if matches!(
-                    ask("apply Equicord branding? [y/N]").to_ascii_lowercase().as_str(),
+                    ask("apply Bycord branding? [y/N]").to_ascii_lowercase().as_str(),
                     "y" | "yes"
                 ) {
-                    let name = ask("name [Equicord]:");
-                    let image = ask("image file [Equicord icon]:");
+                    let name = ask("name [Bycord]:");
+                    let image = ask("image file [Bycord icon]:");
                     Some(brand::Brand::new(&name, image.trim_matches('"').as_ref()).map_err(SetupError::Brand)?)
                 } else {
                     None
                 };
                 install(&app, &loader.with_file_name("equicord.dll"), brand.as_ref()).map(Some)
             }),
-            "installed. Launch Equicord normally.",
+            "installed. Launch Bycord normally.",
         ),
         _ if brand.is_some() => fail("--name, --icon and --image only work with --install"),
         Some("--uninstall") => report(app.and_then(|app| uninstall(&app)), "uninstalled."),
@@ -481,7 +481,7 @@ fn install(
     let flags = load_config::load_flags(&exe).ok_or_else(|| SetupError::LoadFlagsNotFound(exe.clone()))?;
     let val = flags.value;
     let mut patching = open_for_patching(&exe)?;
-    branding::uninstall(app, &mut patching).map_err(|err| SetupError::Write("Equicord branding backup", err))?;
+    branding::uninstall(app, &mut patching).map_err(|err| SetupError::Write("Bycord branding backup", err))?;
     let staged = app.join("version.dll.new");
     std::fs::copy(loader, &staged)
         .and_then(|_| std::fs::rename(&staged, app.join("version.dll")))
@@ -492,7 +492,7 @@ fn install(
     if val.allows_app_dir() {
         drop(patching);
         if let Some(brand) = brand {
-            branding::install(app, &exe, brand).map_err(|err| SetupError::Write("Equicord branding", err))?;
+            branding::install(app, &exe, brand).map_err(|err| SetupError::Write("Bycord branding", err))?;
         }
         return Ok(Installed::AlreadyAllowsAppDir);
     }
@@ -502,7 +502,7 @@ fn install(
     write_flags(&exe, &mut patching, flags.offset, patched)?;
     drop(patching);
     if let Some(brand) = brand {
-        branding::install(app, &exe, brand).map_err(|err| SetupError::Write("Equicord branding", err))?;
+        branding::install(app, &exe, brand).map_err(|err| SetupError::Write("Bycord branding", err))?;
     }
     Ok(Installed::Patched { from: val, to: patched })
 }
@@ -515,7 +515,7 @@ fn uninstall(app: &std::path::Path) -> Result<Option<Uninstalled>, SetupError> {
         .ok()
         .and_then(|text| SavedFlags::parse(&text));
     let mut patching = open_for_patching(&exe)?;
-    branding::uninstall(app, &mut patching).map_err(|err| SetupError::Write("Equicord branding backup", err))?;
+    branding::uninstall(app, &mut patching).map_err(|err| SetupError::Write("Bycord branding backup", err))?;
     remove_if_present(&app.join("version.dll"), "version.dll")?;
     let outcome = if let Some(saved) = saved {
         match load_config::load_flags(&exe) {

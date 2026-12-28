@@ -69,6 +69,9 @@ fn section_index(location: &str, native_ids: &[String]) -> usize {
 fn write_section_table(table: &SectionTable, location: &str) {
     let mask = ACTIVE_TABS.load(Ordering::Relaxed);
     let mut entry = table.eq_entry;
+    let name = crate::i18n::fixed(EQ_NAME);
+    entry[3] = name.as_ptr() as usize;
+    entry[4] = name.len();
     entry[6] = PAGE_IDS[mask].as_ptr() as usize;
     entry[7] = CORE_PAGES + mask.count_ones() as usize;
     let count = table.native_bytes.len() / table.entry;
@@ -133,10 +136,10 @@ pub fn apply_section_location() {
 }
 
 const EQ_ID: &str = "DESKTOP_EQUICORD_SECTION";
-const EQ_NAME: &str = "Equicord Settings";
+const EQ_NAME: &str = "Bycord Settings";
 const FIRST_PAGE: u8 = 31;
 const PAGE_LABELS: [(&str, &str, &str); 11] = [
-    ("Equicord", "DESKTOP_EQUICORD", "icons/Settings.svg"),
+    ("Bycord", "DESKTOP_EQUICORD", "icons/Settings.svg"),
     ("Plugins", "DESKTOP_EQUICORD_PLUGINS", "icons/PuzzlePiece.svg"),
     ("Themes", "DESKTOP_EQUICORD_THEMES", "icons/PaintPalette.svg"),
     ("Updater", "DESKTOP_EQUICORD_UPDATER", "icons/Download.svg"),
@@ -321,6 +324,7 @@ extern "C" fn eq_label_detour(sret: *mut u8, page: u8) -> *mut u8 {
     // constructor takes the same borrowed name layout as the original label function.
     unsafe {
         if let Some(&(name, id, _)) = PAGE_LABELS.get(index) {
+            let name = crate::i18n::fixed(name);
             let text = [name.as_ptr() as usize, name.len(), 1, 0];
             let ctor: extern "C" fn(*mut u8, *const u8, usize, u64, &[usize; 4]) =
                 transmute(LABEL_CTOR.load(Ordering::Relaxed));
@@ -356,6 +360,7 @@ extern "C" fn eq_label_detour_arm64(page: u8, sret: *mut u8) -> crate::utils::ar
     // SAFETY: the trampoline and constructor use the host's ABI (sret in x8).
     unsafe {
         if let Some(&(name, id, _)) = PAGE_LABELS.get(index) {
+            let name = crate::i18n::fixed(name);
             let text = [name.as_ptr() as usize, name.len(), 1, 0];
             let ctor = LABEL_CTOR.load(Ordering::Relaxed);
             crate::utils::arm64::call_sret(
@@ -510,6 +515,7 @@ pub(crate) fn open_page(title: &str) -> bool {
 }
 
 fn render_page(g: &gpui::Gpui, page: usize, scroll: Option<(f32, f32)>) -> gpui::Div {
+    let _language = crate::i18n::scope();
     match PAGE_LABELS.get(page) {
         Some(&(name, "DESKTOP_EQUICORD", _)) => render_when_ready(g, name, tabs::equicord::render),
         Some(&(name, "DESKTOP_EQUICORD_PLUGINS", _)) => render_when_ready(g, name, tabs::plugins::render),
@@ -1074,7 +1080,7 @@ fn install_section(image: &Image, s: &gpui::Sidebar) -> Result<String, String> {
         found => format!("reads at {} left native (use unknown)", addresses(found)),
     };
     Ok(format!(
-        "settings: Equicord section installed, reads at {} redirected, bounds at {} moved, last section tests at {} moved, {native}",
+        "settings: Bycord section installed, reads at {} redirected, bounds at {} moved, last section tests at {} moved, {native}",
         addresses(&reads),
         addresses(&s.bounds.iter().map(|bound| bound.at).collect::<Vec<_>>()),
         addresses(&s.last_section_tests)
@@ -1090,7 +1096,7 @@ pub fn install(image: &Image) -> Result<Installed, String> {
     let sidebar = gpui::sidebar(image, &PAGE_LABELS.map(|(_, _, icon)| icon))?;
     if sidebar.last_native_page >= FIRST_PAGE {
         return Err(format!(
-            "Phoenix has a settings page {}, and Equicord's pages start at {FIRST_PAGE}",
+            "Phoenix has a settings page {}, and Bycord's pages start at {FIRST_PAGE}",
             sidebar.last_native_page
         ));
     }

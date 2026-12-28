@@ -161,6 +161,10 @@ pub fn refetch() {
     });
 }
 
+#[allow(
+    dead_code,
+    reason = "upstream's donation card reads this, Bycord's main page has none"
+)]
 pub fn flags() -> u8 {
     FLAGS.load(Ordering::Relaxed)
 }

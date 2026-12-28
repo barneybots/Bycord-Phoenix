@@ -598,7 +598,7 @@ definePlugin({
                         children: [
                             { type: "heading", title: "About Last.fm API keys" },
                             { type: "text", text: "To get an API key, you need a Last.fm Pro subscription ($5/month). If you have Pro, make an API key and enter it into the settings." },
-                            { type: "text", text: "For people without Pro, Equicord tries to scrape the data from Last.fm. This may be less reliable than using your own API key." },
+                            { type: "text", text: "For people without Pro, Bycord tries to scrape the data from Last.fm. This may be less reliable than using your own API key." },
                         ],
                     },
                     {

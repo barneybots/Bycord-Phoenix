@@ -968,8 +968,8 @@ impl Gpui {
         });
         for &(text, arg) in parts {
             let Some(arg) = arg else {
-                for word in text.split_whitespace() {
-                    flow = self.child(flow, self.text(word, size, 0.0, TEXT));
+                for word in crate::i18n::tr(text).split_whitespace() {
+                    flow = self.child(flow, self.text_as_is(word, size, 0.0, TEXT));
                 }
                 continue;
             };
@@ -1073,8 +1073,12 @@ impl Gpui {
         let text = match (placeholder, &current[..]) {
             (Some(placeholder), []) => self.text(placeholder, 14.0, 0.0, PLACEHOLDER),
             (Some(_), picked) => {
-                let joined = picked.iter().map(|choice| choice.label).collect::<Vec<_>>().join(", ");
-                self.text(&joined, 14.0, 0.0, TEXT)
+                let joined = picked
+                    .iter()
+                    .map(|choice| crate::i18n::tr(choice.label))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                self.text_as_is(&joined, 14.0, 0.0, TEXT)
             }
             (None, picked) => self.text(picked.first().map_or("None", |choice| choice.label), 14.0, 0.0, TEXT),
         };

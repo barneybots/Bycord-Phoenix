@@ -68,7 +68,7 @@ fn copy_timings() {
         return;
     }
     let mut out = String::new();
-    let _ = writeln!(out, "Equicord Startup Timings - {summary}");
+    let _ = writeln!(out, "Bycord Startup Timings - {summary}");
     if !rows.is_empty() {
         let _ = writeln!(out, "{:<10} {:<11} {:<9} Event", "Start", "Interval", "Delta");
     }

@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 
 use super::REPO_URL;
 use crate::api::{rest, settings_model};
@@ -19,19 +20,27 @@ use crate::log;
 use crate::patches::relaunch;
 use crate::plugin_api::notifications;
 
-const REPO: &str = "Equicord/Equicord-2";
+const REPO: &str = "barneybots/Bycord-Phoenix";
 const HASH: &str = env!("EQUICORD_GIT_HASH");
 const BUILD_URL: &str = concat!(
-    "https://github.com/Equicord/Equicord-2/commit/",
+    "https://github.com/barneybots/Bycord-Phoenix/commit/",
     env!("EQUICORD_GIT_HASH")
 );
 const SOURCE: &str = env!("EQUICORD_SOURCE_DIR");
+// The release asset, named like the one Bycord's installer downloads.
 #[cfg(windows)]
-const ASSET: &str = "equicord.dll";
+const ASSET: &str = "bycord-phoenix.dll";
 #[cfg(target_os = "macos")]
-const ASSET: &str = "libequicord.dylib";
+const ASSET: &str = "libbycord-phoenix.dylib";
 #[cfg(target_os = "linux")]
-const ASSET: &str = "libequicord.so";
+const ASSET: &str = "libbycord-phoenix.so";
+// What cargo names the same library.
+#[cfg(windows)]
+const BUILT: &str = "equicord.dll";
+#[cfg(target_os = "macos")]
+const BUILT: &str = "libequicord.dylib";
+#[cfg(target_os = "linux")]
+const BUILT: &str = "libequicord.so";
 #[cfg(windows)]
 const MAGIC: &[u8] = b"MZ";
 #[cfg(target_os = "linux")]
@@ -57,13 +66,41 @@ struct Commit {
 type Commits = Vec<Commit>;
 
 #[derive(Clone)]
+struct Download {
+    url: String,
+    size: usize,
+    sha256: String,
+}
+
+impl Download {
+    // GitHub publishes the digest of every asset. One without it is never installed.
+    fn of(release: &Value) -> Option<Self> {
+        let asset = release["assets"]
+            .as_array()?
+            .iter()
+            .find(|asset| asset["name"] == ASSET)?;
+        let sha256 = asset["digest"].as_str()?.strip_prefix("sha256:")?;
+        Some(Self {
+            url: asset["browser_download_url"].as_str()?.to_owned(),
+            size: usize::try_from(asset["size"].as_u64()?).ok()?,
+            sha256: sha256.to_ascii_lowercase(),
+        })
+    }
+
+    fn matches(&self, bytes: &[u8]) -> bool {
+        let sha256: String = Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect();
+        bytes.len() == self.size && sha256 == self.sha256
+    }
+}
+
+#[derive(Clone)]
 enum State {
     Idle,
     Checking,
     UpToDate,
     Newer(Commits),
-    // The download URL and size of a release asset. None in dev builds, which rebuild instead.
-    Outdated(String, Commits, Option<(String, usize)>),
+    // The download is None in dev builds, which rebuild instead.
+    Outdated(String, Commits, Option<Download>),
     Updating(&'static str),
     Updated,
     Failed(Cow<'static, str>),
@@ -101,7 +138,7 @@ fn set(state: State) {
     };
     *STATE.lock().unwrap_or_else(|err| err.into_inner()) = state;
     if notify && settings_model::get("autoUpdateNotification") {
-        notifications::show("Equicord has been updated!");
+        notifications::show("Bycord has been updated!");
     }
 }
 
@@ -121,7 +158,7 @@ pub(crate) fn module() -> Result<PathBuf, &'static str> {
     };
     match len {
         1..1024 => Ok(PathBuf::from(OsString::from_wide(&name[..len]))),
-        _ => Err("Could not find the loaded equicord.dll."),
+        _ => Err("Could not find the loaded Bycord DLL."),
     }
 }
 
@@ -145,9 +182,9 @@ pub(crate) fn module() -> Result<PathBuf, &'static str> {
     file.map(|file| PathBuf::from(OsString::from_vec(file)))
         .filter(|path| path.is_absolute())
         .ok_or(if cfg!(target_os = "macos") {
-            "Could not find the loaded libequicord.dylib."
+            "Could not find the loaded Bycord library."
         } else {
-            "Could not find the loaded libequicord.so."
+            "Could not find the loaded Bycord library."
         })
 }
 
@@ -224,7 +261,7 @@ fn failure(result: Result<rest::Response, String>) -> State {
     })
 }
 
-fn outdated(commits: Commits, download: Option<(String, usize)>) -> State {
+fn outdated(commits: Commits, download: Option<Download>) -> State {
     let text = match commits.len() {
         1 => "There is 1 update available.".to_owned(),
         count => format!("There are {count} updates available."),
@@ -241,7 +278,7 @@ fn finish(state: State) {
         update();
     } else {
         AUTO.store(false, Ordering::Relaxed);
-        notifications::show("A new version of Equicord is available!");
+        notifications::show("A new version of Bycord is available!");
     }
 }
 
@@ -299,7 +336,7 @@ pub(crate) fn check() {
         "path": format!("https://api.github.com/repos/{REPO}/releases/latest"),
         "headers": {
             "Accept": "application/vnd.github+json",
-            "User-Agent": "Equicord/2.0",
+            "User-Agent": "Bycord-Phoenix",
         },
     });
     rest::public_get(request, |result| {
@@ -309,30 +346,20 @@ pub(crate) fn check() {
                 Err(_) => return finish(State::Failed("GitHub returned unreadable release data.".into())),
             },
             Ok(response) if response.status == 404 => {
-                return finish(State::Failed("No release found on GitHub.".into()));
+                return finish(State::Failed("Bycord for Phoenix has no published version yet.".into()));
             }
             other => return finish(failure(other)),
         };
         let Some(tag) = release["tag_name"].as_str().filter(|s| !s.is_empty()) else {
             return finish(State::Failed("GitHub release is missing a tag name.".into()));
         };
-        let download = release["assets"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find(|asset| asset["name"] == ASSET)
-            .and_then(|asset| {
-                Some((
-                    asset["browser_download_url"].as_str()?.to_owned(),
-                    asset["size"].as_u64()? as usize,
-                ))
-            });
+        let download = Download::of(&release);
         let request = serde_json::json!({
             "method": "GET",
             "path": format!("https://api.github.com/repos/{REPO}/compare/{HASH}...{tag}"),
             "headers": {
                 "Accept": "application/vnd.github+json",
-                "User-Agent": "Equicord/2.0",
+                "User-Agent": "Bycord-Phoenix",
             },
         });
         rest::public_get(request, move |result| {
@@ -357,7 +384,9 @@ pub(crate) fn check() {
                         match (json["ahead_by"].as_u64(), download) {
                             (Some(0), _) => State::UpToDate,
                             (None, _) => State::Failed("GitHub returned incomplete comparison data.".into()),
-                            (_, None) => State::Failed(format!("The latest release has no {ASSET}.").into()),
+                            (_, None) => {
+                                State::Failed(format!("The latest release has no {ASSET} with a checksum.").into())
+                            }
                             (_, download) => outdated(list, download),
                         }
                     }
@@ -383,7 +412,7 @@ fn is_valid_binary(bytes: &[u8]) -> bool {
     }
 }
 
-fn download_update(url: String, size: usize, redirects_left: u8) {
+fn download_update(url: String, download: Download, redirects_left: u8) {
     let request = serde_json::json!({
         "method": "GET",
         "path": url,
@@ -398,12 +427,14 @@ fn download_update(url: String, size: usize, redirects_left: u8) {
                 .map(|(_, v)| v.clone());
             match loc {
                 Some(next) if redirects_left > 0 && next.starts_with("https://") => {
-                    download_update(next, size, redirects_left - 1);
+                    download_update(next, download, redirects_left - 1);
                 }
                 _ => set(State::Failed("Could not download the update (redirect).".into())),
             }
         }
-        Ok(response) if response.status == 200 && response.bytes.len() == size && is_valid_binary(&response.bytes) => {
+        Ok(response)
+            if response.status == 200 && is_valid_binary(&response.bytes) && download.matches(&response.bytes) =>
+        {
             std::thread::spawn(move || {
                 let installed = module().map_err(Cow::from).and_then(|live| {
                     replace(&live, &response.bytes).map_err(|err| format!("Could not install the update: {err}").into())
@@ -414,9 +445,9 @@ fn download_update(url: String, size: usize, redirects_left: u8) {
                 });
             });
         }
-        Ok(response) if response.status == 200 => {
-            set(State::Failed(format!("The download is not a valid {ASSET}.").into()))
-        }
+        Ok(response) if response.status == 200 => set(State::Failed(
+            format!("The download does not match the {ASSET} published on GitHub.").into(),
+        )),
         other => set(failure(other)),
     });
 }
@@ -429,17 +460,17 @@ fn update() {
     let download = download.clone();
     *state = State::Updating("Updating...");
     drop(state);
-    let Some((url, size)) = download else {
+    let Some(download) = download else {
         std::thread::spawn(rebuild);
         return;
     };
-    download_update(url, size, 4);
+    download_update(download.url.clone(), download, 4);
 }
 
 fn rebuild() {
     let root = Path::new(SOURCE);
     let plugins = root.join("plugins");
-    let output = root.join("target").join("release").join(ASSET);
+    let output = root.join("target").join("release").join(BUILT);
     let live = match module() {
         Ok(live) => live,
         Err(err) => return set(State::Failed(err.into())),
@@ -448,7 +479,7 @@ fn rebuild() {
     let moved: Vec<(PathBuf, PathBuf)> = match fs::canonicalize(&live).ok() == fs::canonicalize(&output).ok() {
         true => [
             output.clone(),
-            root.join("target").join("release").join("deps").join(ASSET),
+            root.join("target").join("release").join("deps").join(BUILT),
         ]
         .into_iter()
         .filter_map(|path| Some((aside(&path).ok()?, path)))
@@ -546,7 +577,7 @@ pub fn render(g: &Gpui) -> Div {
         g.stack(16.0),
         g.heading(
             SharedString::new("Update Preferences"),
-            SharedString::new("Control how Equicord keeps itself up to date. You can choose to update automatically in the background or be notified when new updates are available."),
+            SharedString::new("Control how Bycord keeps itself up to date. You can choose to update automatically in the background or be notified when new updates are available."),
         ),
     );
     let page = g.child(
@@ -555,9 +586,9 @@ pub fn render(g: &Gpui) -> Div {
             "autoUpdate",
             "Automatically update",
             if cfg!(feature = "dev") {
-                "When enabled, Equicord checks for new commits when Discord starts. Dev builds are never rebuilt automatically."
+                "When enabled, Bycord checks for new commits when Discord starts. Dev builds are never rebuilt automatically."
             } else {
-                "When enabled, Equicord will automatically download and install updates in the background without asking for confirmation. You'll need to restart Discord to apply the changes."
+                "When enabled, Bycord will automatically download and install updates in the background without asking for confirmation. You'll need to restart Discord to apply the changes."
             },
             settings_model::get("autoUpdate"),
             settings_model::set,
@@ -568,7 +599,7 @@ pub fn render(g: &Gpui) -> Div {
         g.switch_with(
             "autoUpdateNotification",
             "Get notified when an automatic update completes",
-            "Receive a notification when Equicord finishes downloading an update in the background, so you know when to restart Discord.",
+            "Receive a notification when Bycord finishes downloading an update in the background, so you know when to restart Discord.",
             settings_model::get("autoUpdateNotification"),
             !settings_model::get("autoUpdate"),
             settings_model::set,
@@ -591,9 +622,9 @@ pub fn render(g: &Gpui) -> Div {
         g.heading(
             SharedString::new("Repository"),
             SharedString::new(if cfg!(feature = "dev") {
-                "This is the source checkout Equicord rebuilds from."
+                "This is the source checkout Bycord rebuilds from."
             } else {
-                "This is the GitHub repository where Equicord fetches updates from."
+                "This is the GitHub repository where Bycord fetches updates from."
             }),
         ),
     );
@@ -606,7 +637,7 @@ pub fn render(g: &Gpui) -> Div {
     let state = STATE.lock().unwrap_or_else(|err| err.into_inner()).clone();
     let status = match &state {
         State::Idle | State::Checking => "Checking for updates...",
-        State::UpToDate => "You're running the latest version of Equicord.",
+        State::UpToDate => "You're running the latest version of Bycord.",
         State::Newer(_) => {
             "Your local copy has more recent commits than the remote repository. This usually happens when you've made local changes. Please stash or reset them before updating."
         }
@@ -727,6 +758,27 @@ mod tests {
         ] {
             assert!(may_check(&state));
         }
+    }
+
+    #[test]
+    fn only_the_bycord_asset_with_its_published_digest_is_installed() {
+        const DIGEST: &str = "9F86D081884C7D659A2FEAA0C55AD015A3BF4F1B2B0B822CD15D6C15B0F00A08";
+        let release = |name: &str, digest: Value| {
+            serde_json::json!({ "assets": [{
+                "name": name,
+                "digest": digest,
+                "size": 4,
+                "browser_download_url": "https://example.com/asset",
+            }] })
+        };
+        let signed = Value::from(format!("sha256:{DIGEST}"));
+        let download = Download::of(&release(ASSET, signed.clone())).unwrap();
+        assert!(download.matches(b"test"));
+        assert!(!download.matches(b"tesT"));
+        assert!(!download.matches(b"test "));
+        assert!(Download::of(&release(BUILT, signed)).is_none());
+        assert!(Download::of(&release(ASSET, Value::Null)).is_none());
+        assert!(Download::of(&serde_json::json!({})).is_none());
     }
 
     #[test]

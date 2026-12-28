@@ -22,7 +22,6 @@ const STARTER_PLUGINS = new Set([
     "ignoreCalls",
     "ingtoninator",
     "messageNotifier",
-    "noAccountGate",
     "noUnblockToJump",
     "polishWording",
     "relationshipNotifier",

@@ -148,7 +148,7 @@ pub static TOGGLES: [Toggle; 7] = [
     ANALYTICS,
     Toggle {
         key: "autoUpdate",
-        label: "Automatically update Equicord",
+        label: "Automatically update Bycord",
         default: true,
     },
     Toggle {
@@ -165,7 +165,8 @@ pub static TOGGLES: [Toggle; 7] = [
 ];
 
 // The settings outside plugins that are not switches in TOGGLES.
-pub const CORE_KEYS: [(&str, Literal); 13] = [
+pub const CORE_KEYS: [(&str, Literal); 14] = [
+    (crate::i18n::KEY, Literal::Text("auto")),
     ("enabledThemes", Literal::Custom("[]")),
     ("themeLinks", Literal::Custom("[]")),
     ("enabledThemeLinks", Literal::Custom("[]")),

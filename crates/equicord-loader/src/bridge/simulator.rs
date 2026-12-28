@@ -432,7 +432,7 @@ impl PhoenixMirror {
     }
 
     fn log_contents(&self) -> String {
-        std::fs::read_to_string(self.home.join("equicord.log")).unwrap_or_default()
+        std::fs::read_to_string(self.home.join("bycord.log")).unwrap_or_default()
     }
 }
 

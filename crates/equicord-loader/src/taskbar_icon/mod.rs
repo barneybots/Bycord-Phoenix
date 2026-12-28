@@ -15,8 +15,8 @@ type Event = extern "system" fn(Handle, u32, Handle, i32, i32, u32, u32);
 
 const SHOW: u32 = 0x8002;
 const SET_ICON: u32 = 0x0080;
-// The original browser icon from Equicord, converted to a multi-size Windows icon.
-const ICON: &[u8] = include_bytes!("../assets/equicord.ico");
+// The Bycord logo as a multi-size Windows icon.
+const ICON: &[u8] = include_bytes!("../assets/bycord.ico");
 static HANDLES: OnceLock<[usize; 2]> = OnceLock::new();
 static SHELL: OnceLock<ShellIdentity> = OnceLock::new();
 static SHELL_FAILURE: AtomicBool = AtomicBool::new(false);
@@ -90,7 +90,7 @@ impl ShellIdentity {
         let icon = if custom.is_file() {
             custom
         } else {
-            crate::home().join("equicord-taskbar.ico")
+            crate::home().join("bycord-taskbar.ico")
         };
         if icon.file_name() != Some(BRANDING_ICON.as_ref()) && std::fs::read(&icon).as_deref().ok() != Some(ICON) {
             if let Some(directory) = icon.parent() {
@@ -110,11 +110,11 @@ impl ShellIdentity {
             command,
             label: std::fs::read_to_string(exe.with_file_name(BRANDING_NAME))
                 .as_deref()
-                .unwrap_or("Equicord")
+                .unwrap_or("Bycord")
                 .encode_utf16()
                 .chain([0])
                 .collect(),
-            app_id: "Equicord.Phoenix".encode_utf16().chain([0]).collect(),
+            app_id: "Bycord.Phoenix".encode_utf16().chain([0]).collect(),
         })
     }
 

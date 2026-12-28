@@ -34,7 +34,7 @@ const MUTED: [f32; 4] = [2.0 / 3.0, 0.00943, 149.0 / 255.0, 1.0];
 
 pub static PLUGIN: Plugin = define_plugin! {
     name: "EquicordToolbox",
-    description: "Open Equicord quick actions from the title bar.",
+    description: "Open Bycord quick actions from the title bar.",
     authors: &[Dev { name: "Vendicated", id: 0 }, Dev { name: "AutumnVN", id: 0 }],
     tags: &["Utility"],
     enabled_by_default: true,
@@ -81,8 +81,8 @@ fn button() -> Option<HeaderBarButton> {
     Some(HeaderBarButton {
         icon: ICON,
         icon_size: Some(14.0),
-        label: "Equicord Toolbox",
-        tooltip: (!open).then_some("Equicord Toolbox"),
+        label: "Bycord Toolbox",
+        tooltip: (!open).then_some(crate::i18n::fixed("Bycord Toolbox")),
         on_click: toggle,
         on_right_click: None,
         popout: open.then_some(menu),
@@ -98,7 +98,7 @@ fn toggle() {
         None
     } else {
         if settings_model::get_or(SHOW_PLUGINS, true) {
-            Gpui.prepare_text_input(SEARCH, "", "Search");
+            Gpui.prepare_text_input(SEARCH, "", crate::i18n::fixed("Search"));
         }
         lock(&QUERY).clear();
         Gpui.reset_menu_scroll(PLUGIN_ROWS);
@@ -252,6 +252,7 @@ fn theme_menu(g: &Gpui) -> Div {
     if !themes.is_empty() {
         body = g.child(body, separator(g));
     }
+    let _names = crate::i18n::names();
     for meta in themes.iter() {
         let Ok(file) = interned(&meta.file) else {
             continue;
@@ -273,13 +274,14 @@ fn dismiss_for_modal() -> bool {
 }
 
 fn notification_log(g: &Gpui, _: &str) -> Div {
+    let _language = crate::i18n::scope();
     dismiss_for_modal();
     let entries = notifications::log_entries();
     let Some(entries) = entries.as_array() else {
         return g.div();
     };
     if entries.is_empty() {
-        return g.text("No Equicord notifications this session.", 14.0, 0.0, MUTED);
+        return g.text("No Bycord notifications this session.", 14.0, 0.0, MUTED);
     }
     let mut body = g.stack(12.0);
     body = g.button(body, "Clear Notification Log", 2, || {
@@ -289,9 +291,12 @@ fn notification_log(g: &Gpui, _: &str) -> Div {
     let mut log = g.stack(8.0);
     for entry in entries {
         let title = entry["title"].as_str().unwrap_or("");
-        let mut card = g.child(g.card(4.0, 10.0, MENU_SURFACE, true), g.text(title, 14.0, 600.0, TEXT));
+        let mut card = g.child(
+            g.card(4.0, 10.0, MENU_SURFACE, true),
+            g.text_as_is(title, 14.0, 600.0, TEXT),
+        );
         if let Some(body) = entry["body"].as_str().filter(|body| !body.is_empty()) {
-            card = g.child(card, g.text(body, 13.0, 0.0, MUTED));
+            card = g.child(card, g.text_as_is(body, 13.0, 0.0, MUTED));
         }
         log = g.child(log, card);
     }
@@ -299,11 +304,13 @@ fn notification_log(g: &Gpui, _: &str) -> Div {
 }
 
 fn manage_themes(g: &Gpui, _: &str) -> Div {
+    let _language = crate::i18n::scope();
     dismiss_for_modal();
     g.menu_scroll(theme_settings::render(g), "toolbox-theme-settings", 480.0)
 }
 
 fn manage_plugins(g: &Gpui, _: &str) -> Div {
+    let _language = crate::i18n::scope();
     dismiss_for_modal();
     g.menu_scroll(plugin_settings::render(g), "toolbox-plugin-settings", 480.0)
 }
@@ -398,7 +405,10 @@ fn plugin_menu(g: &Gpui, enabled: &[&'static Plugin], selected: Option<&str>) ->
             continue;
         };
         let submenu = has_inline_settings.then_some((expanded, (|name| go(Page::Settings(name))) as fn(&'static str)));
-        let item = g.menu_modal_row(id, plugin.name, plugin.name, open_settings, submenu);
+        let item = {
+            let _names = crate::i18n::names();
+            g.menu_modal_row(id, plugin.name, plugin.name, open_settings, submenu)
+        };
         let item = match submenu {
             Some(_) => item,
             None => g.on_menu_hover(item, id, |_| go(Page::Plugins)),
@@ -417,7 +427,7 @@ fn heading(g: &Gpui, label: &str) -> Div {
         style.px::<1>(style.layout.padding + 24, 8.0);
         style.put(style.layout.align_items, 4u8);
     });
-    g.child(heading, g.text(label, 11.0, 600.0, MUTED))
+    g.child(heading, g.text_as_is(label, 11.0, 600.0, MUTED))
 }
 
 fn plugin_menu_settings(g: &Gpui, plugin: &Plugin, selected: Option<&str>) -> (Div, Option<(Div, f32)>) {
@@ -491,6 +501,7 @@ fn separator(g: &Gpui) -> Div {
 }
 
 fn menu(g: &Gpui) -> Div {
+    let _language = crate::i18n::scope();
     g.begin_menu_navigation();
     let show_plugins = settings_model::get_or(SHOW_PLUGINS, true);
     let page = match *lock(&PAGE) {
